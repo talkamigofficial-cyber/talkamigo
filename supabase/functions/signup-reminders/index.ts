@@ -55,6 +55,14 @@ Deno.serve(async (req) => {
   // the hourly job
   if (!env('CRON_SECRET') || req.headers.get('x-cron-secret') !== env('CRON_SECRET')) return new Response('forbidden', { status: 403 });
   if (!env('BREVO_API_KEY') || !env('SENDER_EMAIL')) return Response.json({ sent: 0, note: 'BREVO_API_KEY / SENDER_EMAIL not set yet' });
+  // test: {"test":"<lang>"} sends one sample reminder to SENDER_EMAIL (to check the Brevo key works)
+  let body: { test?: string } = {}; try { body = await req.json(); } catch { /* empty */ }
+  if (body.test) {
+    const lang = COPY[body.test] ? body.test : 'en', c = COPY[lang];
+    const mail = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': env('BREVO_API_KEY'), 'Content-Type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: { name: 'TalkAmigo', email: env('SENDER_EMAIL') }, to: [{ email: env('SENDER_EMAIL') }], subject: '[Test] ' + c.subject, htmlContent: html(c, lang === 'ar', false, SB + '/functions/v1/signup-reminders') }) });
+    return Response.json({ test: lang, brevo: mail.status, detail: mail.ok ? 'sent' : (await mail.text()).slice(0, 200) });
+  }
   const r = await db('/rest/v1/rpc/unfinished_signups', { method: 'POST', body: '{}' });
   if (!r.ok) return Response.json({ error: await r.text() }, { status: 500 });
   const people = (await r.json()) as { user_id: string; email: string; lang: string; sent_count: number }[];
