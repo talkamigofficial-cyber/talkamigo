@@ -141,3 +141,9 @@ Date · decision · why. Newest at the bottom.
 - Founder chose email codes for testing (free), SMS later. Brevo (free plan) sends Supabase's emails from the TalkAmigo Gmail; emails are "Your TalkAmigo code" with a branded 6-digit code (10 minutes), up to 60 an hour.
 - "Continue with email" in the app creates/loads real accounts on talkamigo-dev (profile + languages saved by the server functions with all checks). Other sign-in buttons unchanged for now.
 - 29 Nov (founder's iPhone test): "Send code" stayed grey after typing an email (the screen didn't react to typing) — fixed, Return also sends. Founder: remove phone sign-in for now; Google and Apple are hidden too until they're real (hide what isn't built). Only "Sign up / Log in with email" shows; trust notes reworded for email.
+
+## 29 Nov 2026 — Faster email sign-in (founder: "add everything useful to connect quicker")
+- Email subject is now "123456 is your TalkAmigo code", so the code is readable straight from the notification.
+- Code screen: "Paste code" (fills and checks it at once), "Gmail" and "Mail" buttons to open the inbox, resend after 30 s (countdown translated), typing the 6th digit still checks automatically.
+- The last email used on this phone is filled in.
+- "Continue as …" logs straight in while the session is still valid (no new code). After a real log-out it opens the email screen, filled in, and asks for a new code.

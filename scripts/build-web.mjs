@@ -1084,6 +1084,7 @@ change("r4: translations", "See everyone|Voir tout le monde|Ver a todos|Ver todo
   "Confirm your identity to continue|Confirme ton identité pour continuer|Confirma tu identidad para continuar|Confirme sua identidade para continuar|Bestätige deine Identität, um weiterzumachen|Conferma la tua identità per continuare|続けるには本人確認をしてね|أكّد هويتك للمتابعة",
   "Add your payout account to continue|Ajoute ton compte de versement pour continuer|Añade tu cuenta de cobro para continuar|Adicione sua conta de recebimento para continuar|Füge dein Auszahlungskonto hinzu, um weiterzumachen|Aggiungi il conto per i pagamenti per continuare|続けるには受取口座を追加してね|أضف حساب الاستلام للمتابعة",
   "Tick every promise to send your application|Coche chaque engagement pour envoyer ta candidature|Marca cada compromiso para enviar tu solicitud|Marque cada compromisso para enviar sua candidatura|Hake jedes Versprechen ab, um deine Bewerbung zu senden|Spunta ogni impegno per inviare la candidatura|申請するにはすべての約束にチェックしてね|حدّد كل التعهدات لإرسال طلبك",
+  "Email|E-mail|Correo|E-mail|E-Mail|Email|メール|البريد الإلكتروني",
   "Add a short bio|Ajoute une courte bio|Añade una breve biografía|Adicione uma bio curta|Füge eine kurze Bio hinzu|Aggiungi una breve bio|短い自己紹介を追加|أضف نبذة قصيرة",
   "No gifts yet this month|Pas encore de cadeaux ce mois-ci|Aún no hay regalos este mes|Ainda sem presentes este mês|Diesen Monat noch keine Geschenke|Ancora nessun regalo questo mese|今月のギフトはまだありません|لا هدايا بعد هذا الشهر",
   "This Flick isn’t available.|Ce Flick n’est pas disponible.|Este Flick no está disponible.|Este Flick não está disponível.|Dieser Flick ist nicht verfügbar.|Questo Flick non è disponibile.|このFlickは表示できません。|هذا الـFlick غير متاح.",
@@ -1343,6 +1344,43 @@ change("sign-up trust notes: email wording", "<div><i>${ic('lock')}</i>We never 
   "<div><i>${ic('lock')}</i>We never post anything for you</div>\n          <div><i>${ic('eye')}</i>Your email is never shown to anyone</div>");
 change("email fix: translations", "Add a short bio|", "We never post anything for you|Nous ne publions jamais rien à ta place|Nunca publicamos nada por ti|Nunca publicamos nada por você|Wir posten nie etwas für dich|Non pubblichiamo mai nulla per te|あなたの代わりに投稿することはありません|لا ننشر أي شيء نيابةً عنك\nYour email is never shown to anyone|Ton e-mail n’est jamais montré à personne|Tu correo nunca se muestra a nadie|Seu e-mail nunca é mostrado a ninguém|Deine E-Mail wird niemandem gezeigt|La tua email non viene mai mostrata a nessuno|メールアドレスは誰にも表示されません|لا يظهر بريدك لأي أحد أبدًا\nAdd a short bio|");
 
+// ── Founder, 29 Nov: "add everything useful to connect quicker in real situations" ──
+// • the code is in the email's subject ("123456 is your TalkAmigo code"), so it shows in the notification (set in Supabase)
+// • "Continue as …" logs straight in while the session is still valid (no new code); otherwise it opens the email screen, filled in
+// • the last email used on this phone is filled in; resend after 30 s; "Paste code", "Open Gmail" and "Open Mail" on the code screen
+change("quick: continue as (email accounts)", "case 'auth-quick': if(S.signupRec&&S.signupRec.status!=='finished'&&S.acct!=='demo'){",
+  "case 'auth-quick': if(S.sbUid&&!UI.authBusy){ UI.authBusy='quick'; render(); SB.token().then(t=>{ UI.authBusy=null; if(t){ UI.auth={mode:'signin',quick:true}; authDone(); } else { UI.auth={mode:'signin',step:'email',m:'email',email:S.authEmail||lastEmail()}; UI.focusId='auth-email'; render(); toast('Your session ended · We’ll email you a new code'); } }); break; } if(S.signupRec&&S.signupRec.status!=='finished'&&S.acct!=='demo'){");
+change("quick: remember the last email", "const LNAME_OF=c=>",
+  "const lastEmail=()=>{ try{ return localStorage.getItem('ta_last_email')||''; }catch(e){ return ''; } };\nconst keepEmail=em=>{ try{ localStorage.setItem('ta_last_email',em); }catch(e){} };\nconst LNAME_OF=c=>");
+change("quick: email filled in", "case 'auth-with': if(UI.authBusy) return; UI.auth.m=v; if(v==='email'){ UI.auth.step='email';",
+  "case 'auth-with': if(UI.authBusy) return; UI.auth.m=v; if(v==='email'){ UI.auth.step='email'; if(!UI.auth.email) UI.auth.email=lastEmail();");
+change("quick: keep the email, resend after 30 s", "A.email=em; UI.authBusy='send'; render(); SB.sendCode(em).then(()=>{ UI.authBusy=null; if(!UI.auth) return; A.step='code'; A.code=''; A.resendAt=Date.now()+60000;",
+  "A.email=em; UI.authBusy='send'; render(); SB.sendCode(em).then(()=>{ UI.authBusy=null; keepEmail(em); S.authEmail=em; if(!UI.auth) return; A.step='code'; A.code=''; A.resendAt=Date.now()+30000;");
+change("quick: resend 30 s", "if(UI.auth&&UI.auth.m==='email'){ const A=UI.auth; A.resendAt=Date.now()+60000;", "if(UI.auth&&UI.auth.m==='email'){ const A=UI.auth; A.resendAt=Date.now()+30000;");
+change("quick: paste / open mail buttons", "<span class=\"muted\" style=\"font-size:13px\">${A.m==='email'?'':'Demo: any 6 digits work'}</span>",
+  "${A.m==='email'?`<span class=\"mailbtns\"><button type=\"button\" class=\"mailb\" data-a=\"code-paste\"><svg viewBox=\"0 0 24 24\"><rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2\"/></svg><span>Paste code</span></button><button type=\"button\" class=\"mailb\" data-a=\"open-mail\" data-v=\"gmail\">Gmail</button><button type=\"button\" class=\"mailb\" data-a=\"open-mail\" data-v=\"mail\">Mail</button></span>`:'<span class=\"muted\" style=\"font-size:13px\">Demo: any 6 digits work</span>'}");
+change("quick: paste and open mail actions", "case 'auth-esend': {",
+  `case 'code-paste': { const fill=t=>{ const c=String(t||'').replace(/\\D/g,'').slice(0,6); if(c.length!==6){ toast('No 6-digit code to paste · Copy it from the email first'); return; } UI.auth.code=c; render(); const b=phone.querySelector('[data-a=auth-verify]'); if(b) setTimeout(()=>b.click(),200); };
+      try{ navigator.clipboard.readText().then(fill,()=>toast('Press and hold the boxes, then tap Paste')); }catch(x){ toast('Press and hold the boxes, then tap Paste'); } break; }
+    case 'open-mail': { const u=v==='gmail'?'googlegmail://':'message://'; try{ window.location.href=u; }catch(x){} break; }
+    case 'auth-esend': {`);
+change("quick: CSS", "</style>", `.mailbtns{display:flex;gap:8px;flex-wrap:wrap}
+.mailb{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:18px;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:13.5px;font-weight:700}
+.mailb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
+</style>`);
+change("quick: translations", "Add a short bio|", [
+  "Paste code|Coller le code|Pegar código|Colar código|Code einfügen|Incolla codice|コードを貼り付け|لصق الرمز",
+  "No 6-digit code to paste|Aucun code à 6 chiffres à coller|No hay un código de 6 dígitos para pegar|Nenhum código de 6 dígitos para colar|Kein 6-stelliger Code zum Einfügen|Nessun codice di 6 cifre da incollare|貼り付ける6桁のコードがありません|لا يوجد رمز من 6 أرقام للصق",
+  "Copy it from the email first|Copie-le d’abord depuis l’e-mail|Cópialo primero del correo|Copie do e-mail primeiro|Kopier ihn zuerst aus der E-Mail|Copialo prima dall’email|先にメールからコピーしてね|انسخه من البريد أولًا",
+  "Press and hold the boxes, then tap Paste|Appuie longuement sur les cases, puis sur Coller|Mantén pulsadas las casillas y toca Pegar|Toque e segure as caixas e depois Colar|Halte die Felder gedrückt und tippe auf Einfügen|Tieni premuto sulle caselle e tocca Incolla|枠を長押しして「ペースト」をタップ|اضغط مطولًا على المربعات ثم اختر لصق",
+  "Your session ended|Ta session a expiré|Tu sesión terminó|Sua sessão terminou|Deine Sitzung ist abgelaufen|La sessione è scaduta|セッションが終了しました|انتهت جلستك",
+  "We’ll email you a new code|On t’envoie un nouveau code par e-mail|Te enviaremos un nuevo código por correo|Vamos enviar um novo código por e-mail|Wir schicken dir einen neuen Code per E-Mail|Ti mandiamo un nuovo codice via email|新しいコードをメールで送ります|سنرسل لك رمزًا جديدًا بالبريد",
+  ].join("\n") + "\nAdd a short bio|");
+
+{ const f="{google:'Google',apple:'Apple',phone:TX('Phone number')}[S.lastAuth]"; const n=html.split(f).length-1; if(n<1) throw new Error('welcome label: '+n); /* other map */ html=html.split("{google:'Google',apple:'Apple',phone:'phone'}[S.lastAuth]").join("{google:'Google',apple:'Apple',phone:'phone',email:'email'}[S.lastAuth]");
+  html=html.split(f).join("{google:'Google',apple:'Apple',phone:TX('Phone number'),email:TX('Email')}[S.lastAuth]"); applied.push('Welcome Continue as: email label'); }
+change("resend countdown translated", "r.textContent=left?'Resend in 0:'+String(left).padStart(2,'0'):'Resend code';", "r.textContent=TX(left?'Resend in 0:'+String(left).padStart(2,'0'):'Resend code');");
+change("code screen: mail buttons on their own row", "</style>", ".pad:has(>.mailbtns){flex-direction:column;align-items:flex-start!important;gap:12px}\n</style>");
 const FIT_JS = `<script>
 /* [app] make header rows fit the screen (.top = page headers, .sheethead = pop-up titles) */
 (function(){
