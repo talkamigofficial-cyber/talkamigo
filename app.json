@@ -43,7 +43,8 @@
           "photosPermission": "TalkAmigo uses your photos so you can choose a profile picture.",
           "cameraPermission": "TalkAmigo uses the camera so you can take a profile photo."
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "scheme": "talkamigo",
     "experiments": {

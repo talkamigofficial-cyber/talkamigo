@@ -1254,14 +1254,14 @@ function sbErrText(e){ const m=String((e&&e.message)||''); if(e&&e.code==='offli
 // username: also ask the server while typing (taken by anyone, reserved names)
 function sbUname(u){ clearTimeout(sbUname.t); if(!S.sbUid||!u||u.length<3) return; sbUname.t=setTimeout(()=>{ SB.rpc('username_problem',{u}).then(p=>{ UI.unameSrv={u,p}; if(UI.uname===u||(document.getElementById('ob-user')||{}).value===u) render(); }).catch(()=>{}); },350); }
 // after the code: existing account → load it; new → start sign-up
-async function sbAfterVerify(s){ const A=UI.auth; const uid=s.user&&s.user.id; let p=null; try{ p=await SB.profile(uid); }catch(e){}
+async function sbAfterVerify(s,via){ via=via||'email'; const A=UI.auth||(UI.auth={mode:'signin'}); const uid=s.user&&s.user.id; let p=null; try{ p=await SB.profile(uid); }catch(e){}
   if(p){ const o=acctsLoad(); const hit=Object.values(o).find(a=>a&&a.sbUid===uid); if(S.me.handle&&S.lastAuth&&S.sbUid!==uid) stashAcct();
-    if(hit) loadAcct(hit); else if(S.sbUid!==uid) newAcct('email');
-    S.sbUid=uid; S.sbProfile=true; S.lastAuth='email'; S.links=S.links||{}; S.links.email=true;
+    if(hit) loadAcct(hit); else if(S.sbUid!==uid) newAcct(via);
+    S.sbUid=uid; S.sbProfile=true; S.lastAuth=via; S.links=S.links||{}; S.links[via]=true;
     Object.assign(S.me,{name:p.display_name,handle:p.username,cc:p.country_code,city:p.city||'',bio:p.bio||S.me.bio||''}); S.prefs.showCity=p.show_city;
     try{ const L=await SB.langs(uid)||[]; const nat=L.filter(x=>x.kind==='native').map(x=>LNAME_OF(x.language_code)), lrn=L.filter(x=>x.kind==='learning'); if(nat.length){ S.me.natives=nat; S.me.native=nat[0]; } if(lrn.length){ S.me.langs=lrn.map(x=>LNAME_OF(x.language_code)); S.me.levels={}; lrn.forEach(x=>S.me.levels[LNAME_OF(x.language_code)]=x.level); S.me.learning=S.me.langs[0]; S.me.level=S.me.levels[S.me.learning]; } }catch(e){}
     if(UI.wLang) S.prefs.appLang=UI.wLang; S.signupRec=S.signupRec||{status:'finished'}; S.onboarded=true; S.toured=true; UI.auth=null; S.tab='moments'; S.stack=[]; save(); render(); toast('Welcome back, '+S.me.name+'!'); return; }
-  A.mode='create'; A.m='email'; A.step=null; authDone(); S.sbUid=uid; S.sbProfile=false; S.lastAuth='email'; S.authEmail=(UI.auth&&UI.auth.email)||S.authEmail; save(); }
+  A.mode='create'; A.m=via; A.step=null; authDone(); S.sbUid=uid; S.sbProfile=false; S.lastAuth=via; S.authEmail=(UI.auth&&UI.auth.email)||(s.user&&s.user.email)||S.authEmail; save(); }
 function authDone(){`);
 // the email button, the email screen and the code screen
 change("supabase: email provider button", "const PROVIDERS=[", "const PROVIDERS=[['email','Continue with email','<svg viewBox=\"0 0 24 24\" style=\"width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"3\"/><path d=\"M4 7l8 6 8-6\"/></svg>'],");
@@ -1339,7 +1339,7 @@ change("email: typing enables Send code", "if(e.target.id==='auth-phone'){",
 change("email: full-width box, Return sends", "<input class=\"inputbar\" id=\"auth-email\" dir=\"ltr\" style=\"height:54px;font-size:17px\"",
   "<input class=\"inputbar\" id=\"auth-email\" dir=\"ltr\" enterkeyhint=\"send\" onkeydown=\"if(event.key==='Enter'){ event.preventDefault(); act0('auth-esend'); }\" style=\"height:54px;font-size:17px;width:100%;box-sizing:border-box\"");
 { const f='${PROVIDERS.map(btn).join(\'\')}'; const n=html.split(f).length-1; if(n!==2) throw new Error('providers: '+n);
-  html=html.split(f).join("${PROVIDERS.filter(p=>p[0]==='email').map(btn).join('')}"); applied.push('sign-in: only email until the others are real'); }
+  html=html.split(f).join("${PROVIDERS.filter(p=>p[0]==='email'||(p[0]==='google'&&window.ReactNativeWebView)).map(btn).join('')}"); applied.push('sign-in: only email until the others are real'); }
 change("sign-up trust notes: email wording", "<div><i>${ic('lock')}</i>We never post anything or see your Google/Apple password</div>\n          <div><i>${ic('eye')}</i>With Apple you can hide your real email</div>\n          <div><i>${ic('phone')}</i>Your phone number is never shown to anyone</div>",
   "<div><i>${ic('lock')}</i>We never post anything for you</div>\n          <div><i>${ic('eye')}</i>Your email is never shown to anyone</div>");
 change("email fix: translations", "Add a short bio|", "We never post anything for you|Nous ne publions jamais rien à ta place|Nunca publicamos nada por ti|Nunca publicamos nada por você|Wir posten nie etwas für dich|Non pubblichiamo mai nulla per te|あなたの代わりに投稿することはありません|لا ننشر أي شيء نيابةً عنك\nYour email is never shown to anyone|Ton e-mail n’est jamais montré à personne|Tu correo nunca se muestra a nadie|Seu e-mail nunca é mostrado a ninguém|Deine E-Mail wird niemandem gezeigt|La tua email non viene mai mostrata a nessuno|メールアドレスは誰にも表示されません|لا يظهر بريدك لأي أحد أبدًا\nAdd a short bio|");
@@ -1381,6 +1381,13 @@ change("quick: translations", "Add a short bio|", [
   html=html.split(f).join("{google:'Google',apple:'Apple',phone:TX('Phone number'),email:TX('Email')}[S.lastAuth]"); applied.push('Welcome Continue as: email label'); }
 change("resend countdown translated", "r.textContent=left?'Resend in 0:'+String(left).padStart(2,'0'):'Resend code';", "r.textContent=TX(left?'Resend in 0:'+String(left).padStart(2,'0'):'Resend code');");
 change("code screen: mail buttons on their own row", "</style>", ".pad:has(>.mailbtns){flex-direction:column;align-items:flex-start!important;gap:12px}\n</style>");
+// ── Google sign-in (founder, 29 Nov): the app opens Google's own secure window (Google doesn't allow its login inside app
+// web views), Supabase sends back a session, and the same server checks as email apply (new account → sign-up steps).
+change("google: button asks the app to open Google", "case 'auth-with': if(UI.authBusy) return; UI.auth.m=v;",
+  "case 'auth-with': if(UI.authBusy) return; UI.auth.m=v; if(v==='google'&&window.ReactNativeWebView){ UI.authBusy='google'; render(); try{ window.ReactNativeWebView.postMessage(JSON.stringify({type:'oauth',provider:'google',url:SBC.url+'/auth/v1/authorize?provider=google'})); }catch(x){ UI.authBusy=null; render(); } break; }");
+change("google: the app hands back the session", "function authDone(){",
+  "window.sbOAuth=async function(frag){ UI.authBusy=null; if(!frag){ render(); return; } const q={}; String(frag).replace(/^[#?]/,'').split('&').forEach(kv=>{ const i=kv.indexOf('='); if(i>0) q[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1).replace(/\\+/g,' ')); });\n  if(q.error||!q.access_token){ render(); toast(q.error_description||'Google sign-in didn’t finish · Try again',5000); return; }\n  try{ const s=SB.wrap({access_token:q.access_token,refresh_token:q.refresh_token,expires_in:+q.expires_in||3600,expires_at:+q.expires_at||0}); SB.keep(s); const u=await SB.call('/auth/v1/user'); s.user=u; SB.keep(s); if(!UI.auth) UI.auth={mode:'signin'}; await sbAfterVerify(s,'google'); }catch(e){ render(); toast(sbErrText(e),5000); } };\nfunction authDone(){");
+change("google: translations", "Add a short bio|", "Google sign-in didn’t finish|La connexion Google n’a pas abouti|El inicio de sesión con Google no terminó|O login com Google não terminou|Die Google-Anmeldung wurde nicht abgeschlossen|L’accesso con Google non è stato completato|Googleでのログインが完了しませんでした|لم يكتمل تسجيل الدخول عبر Google\nAdd a short bio|");
 const FIT_JS = `<script>
 /* [app] make header rows fit the screen (.top = page headers, .sheethead = pop-up titles) */
 (function(){

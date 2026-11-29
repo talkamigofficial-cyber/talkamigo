@@ -22,6 +22,8 @@ import { Linking, Platform, Share, StyleSheet, View } from 'react-native';
 import { initialWindowMetrics, useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
+import * as WebBrowser from 'expo-web-browser';
+import * as ExpoLinking from 'expo-linking';
 import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
 import { PAGE_HTML } from './page';
 
@@ -106,10 +108,22 @@ export function BetaApp() {
   }, [showPage]);
 
   const onMessage = useCallback((e: WebViewMessageEvent) => {
-    let m: { type?: string; style?: 'light' | 'dark'; title?: string; text?: string; url?: string };
+    let m: { type?: string; style?: 'light' | 'dark'; title?: string; text?: string; url?: string; provider?: string };
     try { m = JSON.parse(e.nativeEvent.data); } catch { return; }
     if (m.type === 'ready') showPage();
     if (m.type === 'status' && m.style) setStatusStyle(m.style);
+    if (m.type === 'oauth' && m.url) {
+      // Google (and later Apple) sign-in: Google doesn't allow its login inside app web views, so it opens in the
+      // iPhone's secure sign-in window; Supabase sends the session back to this app, and the page finishes signing in.
+      const back = ExpoLinking.createURL('auth-callback');
+      const sep = m.url.includes('?') ? '&' : '?';
+      WebBrowser.openAuthSessionAsync(m.url + sep + 'redirect_to=' + encodeURIComponent(back), back)
+        .then((r) => {
+          const frag = r.type === 'success' ? (r.url.split('#')[1] || r.url.split('?')[1] || '') : '';
+          web.current?.injectJavaScript(`window.sbOAuth && window.sbOAuth(${JSON.stringify(frag)}); true;`);
+        })
+        .catch(() => web.current?.injectJavaScript('window.sbOAuth && window.sbOAuth(""); true;'));
+    }
     if (m.type === 'share') {
       const message = [m.text, Platform.OS === 'android' ? m.url : null].filter(Boolean).join(' ');
       Share.share({ title: m.title, message, url: m.url }).catch(() => {});

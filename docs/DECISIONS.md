@@ -147,3 +147,8 @@ Date · decision · why. Newest at the bottom.
 - Code screen: "Paste code" (fills and checks it at once), "Gmail" and "Mail" buttons to open the inbox, resend after 30 s (countdown translated), typing the 6th digit still checks automatically.
 - The last email used on this phone is filled in.
 - "Continue as …" logs straight in while the session is still valid (no new code). After a real log-out it opens the email screen, filled in, and asks for a new code.
+
+## 29 Nov 2026 — Sign in with Google
+- Founder created the Google Cloud project "TalkAmigo", the consent screen (External, testing) and a Web OAuth client with Supabase's callback; Client ID + secret entered in Supabase by the founder; Google provider switched on.
+- App: "Continue with Google" opens Google's own secure sign-in window (expo-web-browser; Google forbids its login inside web views), Supabase returns the session to the app, then the same server checks as email (new account → sign-up steps, existing → straight in). Cancel just closes the window.
+- While the Google app is in "testing", only the test users listed in Google Auth Platform → Audience can sign in.
