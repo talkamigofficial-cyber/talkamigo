@@ -140,3 +140,4 @@ Date · decision · why. Newest at the bottom.
 ## 29 Nov 2026 — Sign-in by email code is real
 - Founder chose email codes for testing (free), SMS later. Brevo (free plan) sends Supabase's emails from the TalkAmigo Gmail; emails are "Your TalkAmigo code" with a branded 6-digit code (10 minutes), up to 60 an hour.
 - "Continue with email" in the app creates/loads real accounts on talkamigo-dev (profile + languages saved by the server functions with all checks). Other sign-in buttons unchanged for now.
+- 29 Nov (founder's iPhone test): "Send code" stayed grey after typing an email (the screen didn't react to typing) — fixed, Return also sends. Founder: remove phone sign-in for now; Google and Apple are hidden too until they're real (hide what isn't built). Only "Sign up / Log in with email" shows; trust notes reworded for email.

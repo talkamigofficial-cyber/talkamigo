@@ -1330,6 +1330,19 @@ change("supabase: translations", "Add a short bio|", [
   "Try again|Réessaie|Inténtalo de nuevo|Tente de novo|Versuch es noch mal|Riprova|もう一度試してね|حاول مجددًا",
   ].join("\n") + "\nAdd a short bio|");
 
+// Founder (iPhone, 29 Nov): "Send code" stayed grey after typing the email (the screen never heard the typing), and the other
+// sign-in buttons don't really work yet. Typing now enables the button; Return sends; only "email" is shown until Google,
+// Apple and phone are connected for real (hide what isn't built yet).
+change("email: typing enables Send code", "if(e.target.id==='auth-phone'){",
+  "if(e.target.id==='auth-email'&&UI.auth){ UI.auth.email=e.target.value; const b=document.querySelector('[data-a=\"auth-esend\"]'); if(b) b.disabled=!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(e.target.value.trim()); } if(e.target.id==='auth-phone'){");
+change("email: full-width box, Return sends", "<input class=\"inputbar\" id=\"auth-email\" dir=\"ltr\" style=\"height:54px;font-size:17px\"",
+  "<input class=\"inputbar\" id=\"auth-email\" dir=\"ltr\" enterkeyhint=\"send\" onkeydown=\"if(event.key==='Enter'){ event.preventDefault(); act0('auth-esend'); }\" style=\"height:54px;font-size:17px;width:100%;box-sizing:border-box\"");
+{ const f='${PROVIDERS.map(btn).join(\'\')}'; const n=html.split(f).length-1; if(n!==2) throw new Error('providers: '+n);
+  html=html.split(f).join("${PROVIDERS.filter(p=>p[0]==='email').map(btn).join('')}"); applied.push('sign-in: only email until the others are real'); }
+change("sign-up trust notes: email wording", "<div><i>${ic('lock')}</i>We never post anything or see your Google/Apple password</div>\n          <div><i>${ic('eye')}</i>With Apple you can hide your real email</div>\n          <div><i>${ic('phone')}</i>Your phone number is never shown to anyone</div>",
+  "<div><i>${ic('lock')}</i>We never post anything for you</div>\n          <div><i>${ic('eye')}</i>Your email is never shown to anyone</div>");
+change("email fix: translations", "Add a short bio|", "We never post anything for you|Nous ne publions jamais rien à ta place|Nunca publicamos nada por ti|Nunca publicamos nada por você|Wir posten nie etwas für dich|Non pubblichiamo mai nulla per te|あなたの代わりに投稿することはありません|لا ننشر أي شيء نيابةً عنك\nYour email is never shown to anyone|Ton e-mail n’est jamais montré à personne|Tu correo nunca se muestra a nadie|Seu e-mail nunca é mostrado a ninguém|Deine E-Mail wird niemandem gezeigt|La tua email non viene mai mostrata a nessuno|メールアドレスは誰にも表示されません|لا يظهر بريدك لأي أحد أبدًا\nAdd a short bio|");
+
 const FIT_JS = `<script>
 /* [app] make header rows fit the screen (.top = page headers, .sheethead = pop-up titles) */
 (function(){
