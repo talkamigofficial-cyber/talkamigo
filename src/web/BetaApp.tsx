@@ -124,6 +124,11 @@ export function BetaApp() {
         })
         .catch(() => web.current?.injectJavaScript('window.sbOAuth && window.sbOAuth(""); true;'));
     }
+    if (m.type === 'browser' && m.url) {
+      // Stripe's hosted payout setup (and other secure web pages): the iPhone's secure browser, then tell the page it closed
+      WebBrowser.openBrowserAsync(m.url, { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET })
+        .finally(() => web.current?.injectJavaScript('window.sbBrowserClosed && window.sbBrowserClosed(); true;'));
+    }
     if (m.type === 'share') {
       const message = [m.text, Platform.OS === 'android' ? m.url : null].filter(Boolean).join(' ');
       Share.share({ title: m.title, message, url: m.url }).catch(() => {});

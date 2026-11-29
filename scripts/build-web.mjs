@@ -1443,6 +1443,40 @@ change("profiles: translations", "Add a short bio|", [
   "No nudity, violence, hate symbols or photos of children. Every photo is checked.|Pas de nudité, de violence, de symboles haineux ni de photos d’enfants. Chaque photo est vérifiée.|Sin desnudos, violencia, símbolos de odio ni fotos de niños. Revisamos cada foto.|Sem nudez, violência, símbolos de ódio ou fotos de crianças. Cada foto é verificada.|Keine Nacktheit, Gewalt, Hasssymbole oder Fotos von Kindern. Jedes Foto wird geprüft.|Niente nudità, violenza, simboli d’odio o foto di bambini. Ogni foto viene controllata.|ヌード・暴力・差別的なシンボル・子どもの写真は禁止です。すべての写真を確認します。|ممنوع العري والعنف ورموز الكراهية وصور الأطفال. نراجع كل صورة.",
   ].join("\n") + "\nAdd a short bio|");
 
+// ── Stripe payouts (TEST MODE), founder 29 Nov: "Set up payouts" opens Stripe's real (test) page in the iPhone's secure
+// browser; when it closes, the app asks the server for the account status. Bank details and ID go to Stripe only.
+change("stripe: payout helpers", "function authDone(){",
+`async function payoutsCall(action,extra){ const t=await SB.token(); if(!t) throw Object.assign(new Error('not_signed_in'),{code:'auth'});
+  const r=await fetch(SBC.url+'/functions/v1/payouts',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t,apikey:SBC.key},body:JSON.stringify({action,...(extra||{})})});
+  const j=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(j.error||('HTTP '+r.status)),{status:r.status}); return j; }
+function payoutErr(e){ const m=String(e&&e.message||''); if(/not_configured/.test(m)) return 'Payouts aren’t switched on yet · Try again later'; if(/country_not_supported/.test(m)) return 'Cash-out isn’t available in your country yet'; if(e&&e.code==='auth') return 'Log in again to set up payouts'; return 'Couldn’t open Stripe · Try again'; }
+async function payoutSetup(){ if(!S.sbUid||!window.ReactNativeWebView) return false; if(UI.payBusy) return true; UI.payBusy=true; render();
+  try{ const j=await payoutsCall('onboard'); window.ReactNativeWebView.postMessage(JSON.stringify({type:'browser',url:j.url})); }catch(e){ UI.payBusy=false; render(); toast(payoutErr(e),5000); } return true; }
+window.sbBrowserClosed=async function(){ if(!UI.payBusy) return; try{ const j=await payoutsCall('status'); UI.payBusy=false; const A=j.account; S.payout=A||null;
+    if(A&&A.details_submitted){ if(UI.tapp) UI.tapp.pay={name:S.me.name||'',bank:'Stripe',last4:A.payouts_enabled?'✓':'…',real:true}; toast(A.payouts_enabled?'Payouts ready · Stripe verified your account':'Details sent · Stripe is checking them'); }
+    else toast('Payout setup not finished · You can continue any time'); save(); render(); }catch(e){ UI.payBusy=false; render(); toast(payoutErr(e),5000); } };
+function authDone(){`);
+change("stripe: teacher Get paid step opens Stripe", "<button class=\"btn block tstripe\" data-a=\"sheet\" data-v=\"stripepay\"><span class=\"stripew\">stripe</span> Set up payouts</button>",
+  "<button class=\"btn block tstripe\" data-a=\"${S.sbUid&&window.ReactNativeWebView?'payout-setup':'sheet'}\" data-v=\"stripepay\" ${UI.payBusy?'disabled':''}>${UI.payBusy?'<span class=\"spin\"></span>':'<span class=\"stripew\">stripe</span>'} Set up payouts</button>");
+change("stripe: payout action", "case 'realphoto':", "case 'payout-setup': payoutSetup(); break;\n    case 'realphoto':");
+change("stripe: wallet payout account row", "<span class=\"muted\" style=\"font-size:12.5px;line-height:1.5\">18+ · up to 2 cash-outs a month · EU, UK and Switzerland · paid by our payout partner</span>",
+  "<span class=\"muted\" style=\"font-size:12.5px;line-height:1.5\">18+ · up to 2 cash-outs a month · EU, UK and Switzerland · paid by our payout partner</span>${S.sbUid&&window.ReactNativeWebView?`<button class=\"btn small glass\" data-a=\"payout-setup\" ${UI.payBusy?'disabled':''}>${UI.payBusy?'<span class=\"spin\"></span>':ic('wallet','style=\"width:16px;height:16px\"')} <span>${S.payout&&S.payout.payouts_enabled?'Payout account ready · Manage':S.payout&&S.payout.details_submitted?'Stripe is checking your details':'Set up payouts with Stripe'}</span></button>`:''}");
+change("stripe: translations", "Add a short bio|", [
+  "Payouts aren’t switched on yet|Les versements ne sont pas encore activés|Los pagos aún no están activados|Os pagamentos ainda não estão ativados|Auszahlungen sind noch nicht aktiviert|I pagamenti non sono ancora attivi|受け取り機能はまだ有効ではありません|لم يتم تفعيل المدفوعات بعد",
+  "Try again later|Réessaie plus tard|Inténtalo más tarde|Tente mais tarde|Versuch es später noch mal|Riprova più tardi|あとでもう一度試してね|حاول لاحقًا",
+  "Log in again to set up payouts|Reconnecte-toi pour configurer les versements|Vuelve a iniciar sesión para configurar los pagos|Entre de novo para configurar os pagamentos|Melde dich erneut an, um Auszahlungen einzurichten|Accedi di nuovo per configurare i pagamenti|受け取り設定のためにもう一度ログインしてね|سجّل الدخول مجددًا لإعداد المدفوعات",
+  "Couldn’t open Stripe|Impossible d’ouvrir Stripe|No se pudo abrir Stripe|Não foi possível abrir o Stripe|Stripe konnte nicht geöffnet werden|Impossibile aprire Stripe|Stripeを開けませんでした|تعذّر فتح Stripe",
+  "Payouts ready|Versements prêts|Pagos listos|Pagamentos prontos|Auszahlungen bereit|Pagamenti pronti|受け取りの準備完了|المدفوعات جاهزة",
+  "Stripe verified your account|Stripe a vérifié ton compte|Stripe verificó tu cuenta|O Stripe verificou sua conta|Stripe hat dein Konto bestätigt|Stripe ha verificato il tuo account|Stripeがアカウントを確認しました|تحقق Stripe من حسابك",
+  "Details sent|Informations envoyées|Datos enviados|Dados enviados|Angaben gesendet|Dati inviati|情報を送信しました|تم إرسال البيانات",
+  "Stripe is checking them|Stripe les vérifie|Stripe los está revisando|O Stripe está verificando|Stripe prüft sie|Stripe li sta controllando|Stripeが確認中です|يراجعها Stripe",
+  "Payout setup not finished|Configuration des versements non terminée|Configuración de pagos sin terminar|Configuração de pagamentos não concluída|Auszahlungseinrichtung nicht abgeschlossen|Configurazione pagamenti non completata|受け取り設定が完了していません|لم يكتمل إعداد المدفوعات",
+  "You can continue any time|Tu peux reprendre quand tu veux|Puedes continuar cuando quieras|Você pode continuar quando quiser|Du kannst jederzeit weitermachen|Puoi continuare quando vuoi|いつでも続きから再開できます|يمكنك المتابعة في أي وقت",
+  "Set up payouts with Stripe|Configurer les versements avec Stripe|Configurar pagos con Stripe|Configurar pagamentos com o Stripe|Auszahlungen mit Stripe einrichten|Configura i pagamenti con Stripe|Stripeで受け取りを設定|إعداد المدفوعات عبر Stripe",
+  "Payout account ready · Manage|Compte de versement prêt · Gérer|Cuenta de cobro lista · Gestionar|Conta de recebimento pronta · Gerenciar|Auszahlungskonto bereit · Verwalten|Conto pagamenti pronto · Gestisci|受取口座の準備完了 · 管理|حساب الاستلام جاهز · إدارة",
+  "Stripe is checking your details|Stripe vérifie tes informations|Stripe está revisando tus datos|O Stripe está verificando seus dados|Stripe prüft deine Angaben|Stripe sta controllando i tuoi dati|Stripeが情報を確認中です|يراجع Stripe بياناتك",
+  ].join("\n") + "\nAdd a short bio|");
+
 const FIT_JS = `<script>
 /* [app] make header rows fit the screen (.top = page headers, .sheethead = pop-up titles) */
 (function(){

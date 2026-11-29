@@ -161,3 +161,7 @@ Date · decision · why. Newest at the bottom.
 ## 29 Nov 2026 — Real profiles (roadmap step 2, part 2)
 - Profile fields, privacy switches and the profile photo are now saved on the server and come back on any phone. Photos: Supabase Storage (free tier), own-folder rules, 640 px JPEG.
 - Open: automatic photo checking (moderation API) — a paid service, to choose later with the founder.
+
+## 29 Nov 2026 — Stripe payouts in test mode
+- Built the server side of teacher/creator payouts (ledger, payout accounts, cash-outs, Stripe Express onboarding, transfers with idempotency, verified webhook) — see docs/features/payouts-stripe.md. All cash-outs go to the team's review first (auto-approve threshold 0 in app_config).
+- The Supabase functions need their own Stripe key: founder adds STRIPE_SECRET_KEY (a new sandbox key, never pasted in chat) to Supabase → Edge Functions → Secrets.
