@@ -1233,7 +1233,7 @@ const SB={
     const txt=await r.text(); let j=null; try{ j=txt?JSON.parse(txt):null; }catch(e){}
     if(!r.ok){ const x=new Error((j&&(j.message||j.msg||j.error_description||j.error))||('HTTP '+r.status)); x.status=r.status; x.code=(j&&(j.error_code||j.code))||''; throw x; } return j; },
   async token(){ let s=SB.sess(); if(!s) return null; if((s.expires_at||0)*1000-Date.now()<60000){ try{ const j=await SB.call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:s.refresh_token})},false); s=SB.wrap(j); SB.keep(s); }catch(e){ if(e.status===400||e.status===401) SB.keep(null); return null; } } return s.access_token; },
-  sendCode(email){ return SB.call('/auth/v1/otp',{method:'POST',body:JSON.stringify({email,create_user:true})},false); },
+  sendCode(email){ let lang='en'; try{ lang=appLang(); }catch(e){} return SB.call('/auth/v1/otp',{method:'POST',body:JSON.stringify({email,create_user:true,data:{lang}})},false); },
   async verify(email,token){ const j=await SB.call('/auth/v1/verify',{method:'POST',body:JSON.stringify({type:'email',email,token})},false); const s=SB.wrap(j); SB.keep(s); return s; },
   rpc(fn,args){ return SB.call('/rest/v1/rpc/'+fn,{method:'POST',body:JSON.stringify(args||{})}); },
   async profile(uid){ const r=await SB.call('/rest/v1/profiles?id=eq.'+uid+'&select=*'); return (r&&r[0])||null; },
@@ -1261,7 +1261,7 @@ async function sbAfterVerify(s,via){ via=via||'email'; const A=UI.auth||(UI.auth
     Object.assign(S.me,{name:p.display_name,handle:p.username,cc:p.country_code,city:p.city||'',bio:p.bio||S.me.bio||''}); S.prefs.showCity=p.show_city;
     try{ const L=await SB.langs(uid)||[]; const nat=L.filter(x=>x.kind==='native').map(x=>LNAME_OF(x.language_code)), lrn=L.filter(x=>x.kind==='learning'); if(nat.length){ S.me.natives=nat; S.me.native=nat[0]; } if(lrn.length){ S.me.langs=lrn.map(x=>LNAME_OF(x.language_code)); S.me.levels={}; lrn.forEach(x=>S.me.levels[LNAME_OF(x.language_code)]=x.level); S.me.learning=S.me.langs[0]; S.me.level=S.me.levels[S.me.learning]; } }catch(e){}
     if(UI.wLang) S.prefs.appLang=UI.wLang; S.signupRec=S.signupRec||{status:'finished'}; S.onboarded=true; S.toured=true; UI.auth=null; S.tab='moments'; S.stack=[]; save(); render(); toast('Welcome back, '+S.me.name+'!'); return; }
-  A.mode='create'; A.m=via; A.step=null; authDone(); S.sbUid=uid; S.sbProfile=false; S.lastAuth=via; S.authEmail=(UI.auth&&UI.auth.email)||(s.user&&s.user.email)||S.authEmail; save(); }
+  try{ SB.call('/auth/v1/user',{method:'PUT',body:JSON.stringify({data:{lang:appLang()}})}).catch(()=>{}); }catch(e){} A.mode='create'; A.m=via; A.step=null; authDone(); S.sbUid=uid; S.sbProfile=false; S.lastAuth=via; S.authEmail=(UI.auth&&UI.auth.email)||(s.user&&s.user.email)||S.authEmail; save(); }
 function authDone(){`);
 // the email button, the email screen and the code screen
 change("supabase: email provider button", "const PROVIDERS=[", "const PROVIDERS=[['email','Continue with email','<svg viewBox=\"0 0 24 24\" style=\"width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"3\"/><path d=\"M4 7l8 6 8-6\"/></svg>'],");

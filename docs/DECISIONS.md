@@ -152,3 +152,8 @@ Date · decision · why. Newest at the bottom.
 - Founder created the Google Cloud project "TalkAmigo", the consent screen (External, testing) and a Web OAuth client with Supabase's callback; Client ID + secret entered in Supabase by the founder; Google provider switched on.
 - App: "Continue with Google" opens Google's own secure sign-in window (expo-web-browser; Google forbids its login inside web views), Supabase returns the session to the app, then the same server checks as email (new account → sign-up steps, existing → straight in). Cancel just closes the window.
 - While the Google app is in "testing", only the test users listed in Google Auth Platform → Audience can sign in.
+
+## 29 Nov 2026 — Reminder emails for unfinished sign-ups (free)
+- Founder agreed as long as it's free. Supabase scheduled job (pg_cron, hourly) → server function `signup-reminders` → Brevo free plan.
+- Who: people who confirmed their email/Google but never finished sign-up (no profile or no learning language). At most 2 reminders (~24 h and ~72 h after starting, values in app_config `signup_reminder_hours`; switch `signup_reminders_on`), none after 14 days, none once finished, "Don't remind me again" link in every email. Email in the language they signed up in (8 languages).
+- Needs the founder to add two Edge Function secrets in Supabase: BREVO_API_KEY (Brevo → SMTP & API → API keys) and SENDER_EMAIL. Until then the job runs and sends nothing.
