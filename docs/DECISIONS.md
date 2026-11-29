@@ -130,3 +130,9 @@ Date · decision · why. Newest at the bottom.
 ## 27 Nov 2026 — Calls while you host a live; calmer demo activity
 - Founder agreed: while you host a live, incoming calls don't ring or pause it; they become "📞 Missed voice/video call" in that chat (with an unread badge). Starting a call while live says "You're live · End your live to call".
 - Founder: keep the demo activity in your own new room/live for now (until the real backend), but make it believable: a new room starts with no top gifters; chat lines and live comments only once someone is there, about every 9 s; gifts about every 40–45 s and mostly small (Rose, Café), still only with 5+ people and Diamonds on the 14-day hold.
+
+## 29 Nov 2026 — Stripe test mode and Supabase connected; accounts database built
+- Stripe: sandbox (test mode) account, country France / euros for now; key "TalkAmigo server 2" saved through the secure form (the two keys pasted in chat were expired). Connect already available. Live keys only ever through the secure form; the real account will be in the company's country.
+- Supabase: organization TalkAmigo (Free plan), project `talkamigo-dev` (London), RLS on for every new table; Claude's access token is limited to that one project (no organization settings, 30 days).
+- Built on the server: profiles, private birthday, languages, app_config, with 18+, username and plan rules enforced by the server. 30/30 security tests pass. See `docs/features/accounts-and-profiles.md`.
+- Open: phone SMS needs a paid SMS provider; email codes on the free plan send a link (wording can't be edited) and ~2 emails/hour — a free custom email sender would fix both (founder to choose).
