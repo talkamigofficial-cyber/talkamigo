@@ -136,3 +136,7 @@ Date · decision · why. Newest at the bottom.
 - Supabase: organization TalkAmigo (Free plan), project `talkamigo-dev` (London), RLS on for every new table; Claude's access token is limited to that one project (no organization settings, 30 days).
 - Built on the server: profiles, private birthday, languages, app_config, with 18+, username and plan rules enforced by the server. 30/30 security tests pass. See `docs/features/accounts-and-profiles.md`.
 - Open: phone SMS needs a paid SMS provider; email codes on the free plan send a link (wording can't be edited) and ~2 emails/hour — a free custom email sender would fix both (founder to choose).
+
+## 29 Nov 2026 — Sign-in by email code is real
+- Founder chose email codes for testing (free), SMS later. Brevo (free plan) sends Supabase's emails from the TalkAmigo Gmail; emails are "Your TalkAmigo code" with a branded 6-digit code (10 minutes), up to 60 an hour.
+- "Continue with email" in the app creates/loads real accounts on talkamigo-dev (profile + languages saved by the server functions with all checks). Other sign-in buttons unchanged for now.

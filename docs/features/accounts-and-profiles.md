@@ -23,3 +23,11 @@
 - 30/30 security tests pass (`supabase/tests/accounts_rls_test.py`).
 - Supabase's security check: no table or function open to people who aren't signed in.
 - Not yet connected to the app on the iPhone (next part).
+
+## In the app (29 Nov 2026)
+- Welcome → Create account / Log in → **Continue with email** (first button) → email → 6-digit code (from Supabase through Brevo, "Not there? Check your spam folder", resend after 60 s).
+- New account: the usual sign-up steps. While typing a username the server is asked too (taken or reserved anywhere = taken). After the country step the profile is created on the server (`complete_signup`); after the learning step the languages are saved (`set_languages`). If the server refuses (username just taken, under 18…), the app says why and goes back to that step.
+- Existing account (e.g. a new phone): after the code, the profile and languages are loaded from the server and you go straight in.
+- Log out ends the session on the server too.
+- Still on the phone only (moves to the server in the next parts): photo, bio edits, interests, follows, chats, coins… Google, Apple and phone sign-in are unchanged until they're connected.
+- Tested with a simulated server (sign-up, wrong code, taken username, log-in on a new phone, log-out) + 1,320 random taps; the real email is tested by the founder on the iPhone.

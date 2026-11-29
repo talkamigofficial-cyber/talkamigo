@@ -1216,6 +1216,120 @@ change("own live demo: fewer, smaller gifts", "if(R.t%7===0){ const k=(R.t/7)%5,
   "if(L.mine?R.t%40===0:R.t%7===0){ const k=(L.mine?R.t/40:R.t/7)%5, g=GIFTS[(L.mine?[1,2,1,2,3]:[1,2,6,3,5])[k]]");
 change("busy while live: translations", "Add a short bio|", "You’re live · End your live to call|Tu es en live · Termine ton live pour appeler|Estás en directo · Termina el directo para llamar|Você está ao vivo · Encerre a live para ligar|Du bist live · Beende dein Live, um anzurufen|Sei in live · Termina la live per chiamare|配信中です · 通話するには配信を終了してね|أنت في بث مباشر · أنهِ البث لتتصل\nYou’re live|Tu es en live|Estás en directo|Você está ao vivo|Du bist live|Sei in live|配信中です|أنت في بث مباشر\nEnd your live to call|Termine ton live pour appeler|Termina el directo para llamar|Encerre a live para ligar|Beende dein Live, um anzurufen|Termina la live per chiamare|通話するには配信を終了してね|أنهِ البث لتتصل\nAdd a short bio|");
 
+// ── Real accounts (Supabase), roadmap step 2 (founder, 29 Nov 2026) ──────────────────────────────────────────
+// "Continue with email" is the first real way in: a 6-digit code by email, then the profile is saved on the server
+// (complete_signup after the country step, set_languages after the learning step), with every rule checked there.
+// Logging in on a new phone loads the profile from the server. Google, Apple and phone stay as before until they're connected.
+const SBCFG = JSON.parse(fs.readFileSync('supabase/app-config.dev.json', 'utf8'));
+change("supabase: client in the page", "function authDone(){",
+`const SBC={url:${JSON.stringify(SBCFG.url)},key:${JSON.stringify(SBCFG.publishableKey)}};
+const SB={
+  sess(){ try{ return JSON.parse(localStorage.getItem('ta_sb')||'null'); }catch(e){ return null; } },
+  keep(s){ try{ s?localStorage.setItem('ta_sb',JSON.stringify(s)):localStorage.removeItem('ta_sb'); }catch(e){} },
+  wrap(j){ return {...j,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)}; },
+  async call(path,o,auth){ o=o||{}; const h={apikey:SBC.key,'Content-Type':'application/json'}; if(auth!==false){ const t=await SB.token(); if(t) h.Authorization='Bearer '+t; }
+    let r; try{ r=await fetch(SBC.url+path,{method:o.method||'GET',body:o.body,headers:{...h,...(o.headers||{})}}); }catch(e){ const x=new Error('offline'); x.code='offline'; throw x; }
+    const txt=await r.text(); let j=null; try{ j=txt?JSON.parse(txt):null; }catch(e){}
+    if(!r.ok){ const x=new Error((j&&(j.message||j.msg||j.error_description||j.error))||('HTTP '+r.status)); x.status=r.status; x.code=(j&&(j.error_code||j.code))||''; throw x; } return j; },
+  async token(){ let s=SB.sess(); if(!s) return null; if((s.expires_at||0)*1000-Date.now()<60000){ try{ const j=await SB.call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:s.refresh_token})},false); s=SB.wrap(j); SB.keep(s); }catch(e){ if(e.status===400||e.status===401) SB.keep(null); return null; } } return s.access_token; },
+  sendCode(email){ return SB.call('/auth/v1/otp',{method:'POST',body:JSON.stringify({email,create_user:true})},false); },
+  async verify(email,token){ const j=await SB.call('/auth/v1/verify',{method:'POST',body:JSON.stringify({type:'email',email,token})},false); const s=SB.wrap(j); SB.keep(s); return s; },
+  rpc(fn,args){ return SB.call('/rest/v1/rpc/'+fn,{method:'POST',body:JSON.stringify(args||{})}); },
+  async profile(uid){ const r=await SB.call('/rest/v1/profiles?id=eq.'+uid+'&select=*'); return (r&&r[0])||null; },
+  langs(uid){ return SB.call('/rest/v1/user_languages?user_id=eq.'+uid+'&select=*&order=position'); },
+  async logout(){ try{ await SB.call('/auth/v1/logout',{method:'POST'}); }catch(e){} SB.keep(null); }
+};
+window.SB=SB;
+const LNAME_OF=c=>Object.keys(LCODE).find(k=>LCODE[k]===c)||c;
+const langCode=n=>LCODE[n]||String(n||'').slice(0,2).toLowerCase();
+function sbErrText(e){ const m=String((e&&e.message)||''); if(e&&e.code==='offline') return 'No connection · Check your internet and try again';
+  if(/username_taken/.test(m)) return 'That username was just taken · Pick another one'; if(/username_reserved/.test(m)) return 'That username isn’t available';
+  if(/username_/.test(m)) return 'Choose an available username'; if(/under_age/.test(m)) return 'TalkAmigo is 18+';
+  if(/name_contact_details/.test(m)) return 'No emails, links or phone numbers in your name'; if(/native_and_learning/.test(m)) return 'A language can’t be both spoken and learned';
+  if(/learning_count|native_count/.test(m)) return 'Check your languages and try again';
+  if(e&&(e.status===429||/rate limit/i.test(m))) return 'Too many tries · Wait a minute and try again';
+  if(/expired|invalid/i.test(m)||(e&&/otp_expired|invalid/.test(e.code))) return 'That code isn’t right or has expired · Check it or ask for a new one';
+  return 'Something went wrong · Try again'; }
+// username: also ask the server while typing (taken by anyone, reserved names)
+function sbUname(u){ clearTimeout(sbUname.t); if(!S.sbUid||!u||u.length<3) return; sbUname.t=setTimeout(()=>{ SB.rpc('username_problem',{u}).then(p=>{ UI.unameSrv={u,p}; if(UI.uname===u||(document.getElementById('ob-user')||{}).value===u) render(); }).catch(()=>{}); },350); }
+// after the code: existing account → load it; new → start sign-up
+async function sbAfterVerify(s){ const A=UI.auth; const uid=s.user&&s.user.id; let p=null; try{ p=await SB.profile(uid); }catch(e){}
+  if(p){ const o=acctsLoad(); const hit=Object.values(o).find(a=>a&&a.sbUid===uid); if(S.me.handle&&S.lastAuth&&S.sbUid!==uid) stashAcct();
+    if(hit) loadAcct(hit); else if(S.sbUid!==uid) newAcct('email');
+    S.sbUid=uid; S.sbProfile=true; S.lastAuth='email'; S.links=S.links||{}; S.links.email=true;
+    Object.assign(S.me,{name:p.display_name,handle:p.username,cc:p.country_code,city:p.city||'',bio:p.bio||S.me.bio||''}); S.prefs.showCity=p.show_city;
+    try{ const L=await SB.langs(uid)||[]; const nat=L.filter(x=>x.kind==='native').map(x=>LNAME_OF(x.language_code)), lrn=L.filter(x=>x.kind==='learning'); if(nat.length){ S.me.natives=nat; S.me.native=nat[0]; } if(lrn.length){ S.me.langs=lrn.map(x=>LNAME_OF(x.language_code)); S.me.levels={}; lrn.forEach(x=>S.me.levels[LNAME_OF(x.language_code)]=x.level); S.me.learning=S.me.langs[0]; S.me.level=S.me.levels[S.me.learning]; } }catch(e){}
+    if(UI.wLang) S.prefs.appLang=UI.wLang; S.signupRec=S.signupRec||{status:'finished'}; S.onboarded=true; S.toured=true; UI.auth=null; S.tab='moments'; S.stack=[]; save(); render(); toast('Welcome back, '+S.me.name+'!'); return; }
+  A.mode='create'; A.m='email'; A.step=null; authDone(); S.sbUid=uid; S.sbProfile=false; S.lastAuth='email'; S.authEmail=(UI.auth&&UI.auth.email)||S.authEmail; save(); }
+function authDone(){`);
+// the email button, the email screen and the code screen
+change("supabase: email provider button", "const PROVIDERS=[", "const PROVIDERS=[['email','Continue with email','<svg viewBox=\"0 0 24 24\" style=\"width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"3\"/><path d=\"M4 7l8 6 8-6\"/></svg>'],");
+change("supabase: email button opens the email screen", "case 'auth-with': if(UI.authBusy) return; UI.auth.m=v;",
+  "case 'auth-with': if(UI.authBusy) return; UI.auth.m=v; if(v==='email'){ UI.auth.step='email'; UI.focusId='auth-email'; render(); break; }");
+change("supabase: email screen", "  if(A.step==='phone') return `",
+`  if(A.step==='email'){ const okE=/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test((A.email||'').trim()); return \`<div class="screen pushed obx">\${head(create?'Sign up with your email':'Log in with your email','We’ll email you a 6-digit code. Your email is never shown on your profile.',1)}
+    <div class="pad" style="padding-top:24px"><input class="inputbar" id="auth-email" dir="ltr" style="height:54px;font-size:17px" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="name@example.com" value="\${esc(A.email||'')}"></div>
+    <div class="pad" style="padding-top:14px"><div class="glass" style="padding:12px 14px"><div class="trust"><div><i>\${ic('lock')}</i>Only used to log in and keep your account safe</div><div><i>\${ic('ban')}</i>No ads or spam by email, ever</div></div></div></div>
+    <div style="flex:1"></div><div class="pad" style="padding-bottom:22px"><button class="btn block" data-a="auth-esend" \${okE&&!busy?'':'disabled'}>\${busy==='send'?'<span class="spin"></span>':'Send code'}</button></div></div>\`; }
+  if(A.step==='phone') return \``);
+change("supabase: code screen says where the code went", "head('Enter the 6-digit code','Sent to +'+(DIAL[cc]||'44')+' '+esc(fmtPhone(A.phone||''))+' · <button data-a=\"auth-editnum\"",
+  "head('Enter the 6-digit code',A.m==='email'?'Sent to '+esc(A.email||'')+' · <button data-a=\"auth-editnum\" style=\"border:0;background:none;padding:0;font:inherit;font-weight:800;color:var(--tint-text)\">Change email</button><br><span style=\"font-size:13px\">Not there? Check your spam folder.</span>':'Sent to +'+(DIAL[cc]||'44')+' '+esc(fmtPhone(A.phone||''))+' · <button data-a=\"auth-editnum\"");
+change("supabase: no demo note on the email code", "<span class=\"muted\" style=\"font-size:13px\">Demo: any 6 digits work</span>",
+  "<span class=\"muted\" style=\"font-size:13px\">${A.m==='email'?'':'Demo: any 6 digits work'}</span>");
+change("supabase: back and change email", "case 'auth-back': if(UI.auth.step==='pick') UI.auth=null; else UI.auth.step=UI.auth.step==='code'?'phone':'pick';",
+  "case 'auth-back': if(UI.auth.step==='pick') UI.auth=null; else UI.auth.step=UI.auth.step==='code'?(UI.auth.m==='email'?'email':'phone'):'pick';");
+change("supabase: change email", "case 'auth-editnum': UI.auth.step='phone'; UI.focusId='auth-phone';",
+  "case 'auth-editnum': UI.auth.step=UI.auth.m==='email'?'email':'phone'; UI.focusId=UI.auth.m==='email'?'auth-email':'auth-phone';");
+change("supabase: send the email code", "case 'auth-send': {",
+`case 'auth-esend': { const A=UI.auth; if(!A||UI.authBusy) break; const el=document.getElementById('auth-email'); if(el) A.email=el.value.trim(); const em=(A.email||'').toLowerCase(); if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(em)){ toast('Enter a valid email address'); break; }
+      A.email=em; UI.authBusy='send'; render(); SB.sendCode(em).then(()=>{ UI.authBusy=null; if(!UI.auth) return; A.step='code'; A.code=''; A.resendAt=Date.now()+60000; UI.focusId='auth-code'; render(); toast('Code sent · Check your email'); }).catch(e=>{ UI.authBusy=null; render(); toast(sbErrText(e),5000); }); break; }
+    case 'auth-send': {`);
+change("supabase: resend the email code", "case 'auth-resend': UI.auth.resendAt=Date.now()+30000; UI.auth.code=''; render(); toast('New code sent'); break;",
+  "case 'auth-resend': if(UI.auth&&UI.auth.m==='email'){ const A=UI.auth; A.resendAt=Date.now()+60000; A.code=''; render(); SB.sendCode(A.email).then(()=>toast('New code sent · Check your email')).catch(e=>toast(sbErrText(e),5000)); break; } UI.auth.resendAt=Date.now()+30000; UI.auth.code=''; render(); toast('New code sent'); break;");
+change("supabase: check the email code", "case 'auth-verify': { if(!UI.auth||UI.authBusy) break; if(!/^\\d{6}$/.test(UI.auth.code||'')){ toast('Enter the 6-digit code'); return; }",
+  "case 'auth-verify': { if(!UI.auth||UI.authBusy) break; if(!/^\\d{6}$/.test(UI.auth.code||'')){ toast('Enter the 6-digit code'); return; } if(UI.auth.m==='email'){ const A=UI.auth; UI.authBusy='code'; render(); SB.verify(A.email,A.code).then(s=>{ UI.authBusy=null; return sbAfterVerify(s); }).catch(e=>{ UI.authBusy=null; if(UI.auth){ UI.auth.code=''; UI.focusId='auth-code'; } render(); toast(sbErrText(e),5000); }); break; }");
+// username: server check while typing; taken/reserved anywhere shows as taken
+change("supabase: username typed → ask the server", "id==='ob-user'){ const c=e.target.value.toLowerCase().replace(/\\s/g,''); UI.uname=c;",
+  "id==='ob-user'){ const c=e.target.value.toLowerCase().replace(/\\s/g,''); UI.uname=c; sbUname(c);");
+change("supabase: username check includes the server answer", "function userCheck(u){ if(!u) return {ok:false,msg:''};",
+  "function userCheck(u){ if(!u) return {ok:false,msg:''}; if(S.sbUid&&UI.unameSrv&&UI.unameSrv.u===u&&UI.unameSrv.p&&!(S.sbProfile&&u===S.me.handle)){ const p=UI.unameSrv.p; if(p==='taken'||p==='reserved') return {ok:false,taken:true,msg:'@'+u+' is taken. Try one of these:'}; if(p==='too_long') return {ok:false,msg:'20 characters max'}; }");
+// sign-up steps: create the profile after the country step, save the languages after the learning step
+change("supabase: save profile and languages during sign-up", "if(UI.obStep===1&&!UI.obSrc){ UI.obSrc=true; render(); break; }",
+  `if(S.sbUid&&UI.obStep===1&&!UI.obSrc&&!S.sbProfile){ if(UI.authBusy) return; UI.authBusy='ob'; render(); SB.rpc('complete_signup',{p_username:S.me.handle,p_display_name:S.me.name,p_birthdate:S.me.bday,p_country_code:S.me.cc,p_city:S.me.city||null,p_show_city:S.prefs.showCity!==false}).then(()=>{ UI.authBusy=null; S.sbProfile=true; save(); act0('ob-next'); }).catch(e=>{ UI.authBusy=null; const t=sbErrText(e); if(/username/i.test(t)){ UI.obStep=0; UI.unameSrv={u:S.me.handle,p:'taken'}; } render(); toast(t,5000); }); return; }
+      if(S.sbUid&&UI.obStep===3&&!UI.sbLangPass){ if(UI.authBusy) return; UI.authBusy='ob'; render(); SB.rpc('set_languages',{p_native:(S.me.natives||[]).map(langCode),p_learning:(S.me.langs||[]).map(l=>({code:langCode(l),level:(S.me.levels||{})[l]||'A1'}))}).then(()=>{ UI.authBusy=null; UI.sbLangPass=true; act0('ob-next'); UI.sbLangPass=false; }).catch(e=>{ UI.authBusy=null; render(); toast(sbErrText(e),5000); }); return; }
+      if(UI.obStep===1&&!UI.obSrc){ UI.obSrc=true; render(); break; }`);
+// log out also ends the server session
+change("supabase: log out ends the server session", "case 'logout': S.onboarded=false;", "case 'logout': if(S.sbUid) SB.logout(); S.onboarded=false;");
+change("supabase: log out (with chats) ends the server session", "case 'logoutgo': {", "case 'logoutgo': { if(S.sbUid) SB.logout();");
+change("supabase: translations", "Add a short bio|", [
+  "Continue with email|Continuer avec l’e-mail|Continuar con correo|Continuar com e-mail|Weiter mit E-Mail|Continua con l’email|メールで続ける|المتابعة بالبريد الإلكتروني",
+  "Sign up with email|S’inscrire avec l’e-mail|Registrarse con correo|Cadastrar com e-mail|Mit E-Mail registrieren|Iscriviti con l’email|メールで登録|التسجيل بالبريد الإلكتروني",
+  "Log in with email|Se connecter avec l’e-mail|Iniciar sesión con correo|Entrar com e-mail|Mit E-Mail anmelden|Accedi con l’email|メールでログイン|تسجيل الدخول بالبريد الإلكتروني",
+  "Sign up with your email|Inscris-toi avec ton e-mail|Regístrate con tu correo|Cadastre-se com seu e-mail|Registriere dich mit deiner E-Mail|Iscriviti con la tua email|メールアドレスで登録|سجّل ببريدك الإلكتروني",
+  "Log in with your email|Connecte-toi avec ton e-mail|Inicia sesión con tu correo|Entre com seu e-mail|Melde dich mit deiner E-Mail an|Accedi con la tua email|メールアドレスでログイン|سجّل الدخول ببريدك الإلكتروني",
+  "We’ll email you a 6-digit code. Your email is never shown on your profile.|On t’envoie un code à 6 chiffres par e-mail. Ton e-mail n’apparaît jamais sur ton profil.|Te enviaremos un código de 6 dígitos por correo. Tu correo nunca aparece en tu perfil.|Vamos enviar um código de 6 dígitos por e-mail. Seu e-mail nunca aparece no perfil.|Wir schicken dir einen 6-stelligen Code per E-Mail. Deine E-Mail wird nie auf deinem Profil gezeigt.|Ti inviamo un codice di 6 cifre via email. La tua email non compare mai sul profilo.|6桁のコードをメールで送ります。メールアドレスはプロフィールに表示されません。|سنرسل لك رمزًا من 6 أرقام بالبريد. لا يظهر بريدك في ملفك أبدًا.",
+  "No ads or spam by email, ever|Jamais de pub ni de spam par e-mail|Nunca publicidad ni spam por correo|Nunca anúncios nem spam por e-mail|Niemals Werbung oder Spam per E-Mail|Mai pubblicità né spam via email|広告や迷惑メールは送りません|لا إعلانات ولا رسائل مزعجة بالبريد أبدًا",
+  "Change email|Changer d’e-mail|Cambiar correo|Mudar e-mail|E-Mail ändern|Cambia email|メールを変更|تغيير البريد",
+  "Not there? Check your spam folder.|Pas reçu ? Regarde dans tes spams.|¿No llega? Mira en spam.|Não chegou? Veja o spam.|Nicht da? Schau im Spam-Ordner nach.|Non arriva? Controlla lo spam.|届かない場合は迷惑メールフォルダを確認してね。|لم يصل؟ تحقق من مجلد الرسائل المزعجة.",
+  "Enter a valid email address|Saisis une adresse e-mail valide|Introduce un correo válido|Digite um e-mail válido|Gib eine gültige E-Mail-Adresse ein|Inserisci un’email valida|有効なメールアドレスを入力してね|أدخل بريدًا إلكترونيًا صالحًا",
+  "Code sent|Code envoyé|Código enviado|Código enviado|Code gesendet|Codice inviato|コードを送信しました|تم إرسال الرمز",
+  "Check your email|Regarde tes e-mails|Revisa tu correo|Confira seu e-mail|Schau in deine E-Mails|Controlla la tua email|メールを確認してね|تحقق من بريدك",
+  "New code sent|Nouveau code envoyé|Nuevo código enviado|Novo código enviado|Neuer Code gesendet|Nuovo codice inviato|新しいコードを送信しました|تم إرسال رمز جديد",
+  "No connection|Pas de connexion|Sin conexión|Sem conexão|Keine Verbindung|Nessuna connessione|接続がありません|لا يوجد اتصال",
+  "Check your internet and try again|Vérifie ta connexion et réessaie|Revisa tu conexión e inténtalo de nuevo|Verifique a internet e tente de novo|Prüf dein Internet und versuch es noch mal|Controlla la connessione e riprova|通信状況を確認して、もう一度試してね|تحقق من الإنترنت وحاول مجددًا",
+  "That code isn’t right or has expired|Ce code est faux ou a expiré|Ese código no es correcto o ha caducado|Esse código está errado ou expirou|Dieser Code ist falsch oder abgelaufen|Il codice è sbagliato o scaduto|コードが違うか、期限切れです|الرمز غير صحيح أو انتهت صلاحيته",
+  "Check it or ask for a new one|Vérifie-le ou demandes-en un nouveau|Revísalo o pide uno nuevo|Confira ou peça outro|Prüf ihn oder fordere einen neuen an|Controllalo o chiedine uno nuovo|確認するか、新しいコードを送ってね|تحقق منه أو اطلب رمزًا جديدًا",
+  "That username was just taken|Ce nom d’utilisateur vient d’être pris|Ese nombre de usuario acaba de ocuparse|Esse nome de usuário acabou de ser usado|Dieser Benutzername wurde gerade vergeben|Questo nome utente è appena stato preso|このユーザー名はたった今使われました|تم أخذ اسم المستخدم هذا للتو",
+  "Pick another one|Choisis-en un autre|Elige otro|Escolha outro|Wähl einen anderen|Scegline un altro|別のものを選んでね|اختر اسمًا آخر",
+  "Too many tries|Trop d’essais|Demasiados intentos|Tentativas demais|Zu viele Versuche|Troppi tentativi|試行回数が多すぎます|محاولات كثيرة جدًا",
+  "Wait a minute and try again|Attends une minute et réessaie|Espera un minuto e inténtalo de nuevo|Espere um minuto e tente de novo|Warte eine Minute und versuch es noch mal|Aspetta un minuto e riprova|1分待ってからもう一度試してね|انتظر دقيقة وحاول مجددًا",
+  "No emails, links or phone numbers in your name|Pas d’e-mail, de lien ni de numéro dans ton nom|Sin correos, enlaces ni teléfonos en tu nombre|Sem e-mails, links ou telefones no nome|Keine E-Mails, Links oder Telefonnummern im Namen|Niente email, link o numeri nel nome|名前にメール・リンク・電話番号は使えません|لا بريد ولا روابط ولا أرقام هاتف في اسمك",
+  "A language can’t be both spoken and learned|Une langue ne peut pas être à la fois parlée et apprise|Un idioma no puede ser a la vez hablado y aprendido|Um idioma não pode ser falado e aprendido ao mesmo tempo|Eine Sprache kann nicht gleichzeitig gesprochen und gelernt werden|Una lingua non può essere sia parlata sia imparata|同じ言語を話す言語と学ぶ言語の両方にはできません|لا يمكن أن تكون اللغة محكية ومتعلَّمة معًا",
+  "Check your languages and try again|Vérifie tes langues et réessaie|Revisa tus idiomas e inténtalo de nuevo|Confira seus idiomas e tente de novo|Prüf deine Sprachen und versuch es noch mal|Controlla le lingue e riprova|言語を確認してもう一度試してね|تحقق من لغاتك وحاول مجددًا",
+  "Something went wrong|Un problème est survenu|Algo salió mal|Algo deu errado|Etwas ist schiefgelaufen|Qualcosa è andato storto|問題が発生しました|حدث خطأ ما",
+  "Try again|Réessaie|Inténtalo de nuevo|Tente de novo|Versuch es noch mal|Riprova|もう一度試してね|حاول مجددًا",
+  ].join("\n") + "\nAdd a short bio|");
+
 const FIT_JS = `<script>
 /* [app] make header rows fit the screen (.top = page headers, .sheethead = pop-up titles) */
 (function(){
