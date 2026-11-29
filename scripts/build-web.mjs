@@ -1388,6 +1388,61 @@ change("google: button asks the app to open Google", "case 'auth-with': if(UI.au
 change("google: the app hands back the session", "function authDone(){",
   "window.sbOAuth=async function(frag){ UI.authBusy=null; if(!frag){ render(); return; } const q={}; String(frag).replace(/^[#?]/,'').split('&').forEach(kv=>{ const i=kv.indexOf('='); if(i>0) q[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1).replace(/\\+/g,' ')); });\n  if(q.error||!q.access_token){ render(); toast(q.error_description||'Google sign-in didn’t finish · Try again',5000); return; }\n  try{ const s=SB.wrap({access_token:q.access_token,refresh_token:q.refresh_token,expires_in:+q.expires_in||3600,expires_at:+q.expires_at||0}); SB.keep(s); const u=await SB.call('/auth/v1/user'); s.user=u; SB.keep(s); if(!UI.auth) UI.auth={mode:'signin'}; await sbAfterVerify(s,'google'); }catch(e){ render(); toast(sbErrText(e),5000); } };\nfunction authDone(){");
 change("google: translations", "Add a short bio|", "Google sign-in didn’t finish|La connexion Google n’a pas abouti|El inicio de sesión con Google no terminó|O login com Google não terminou|Die Google-Anmeldung wurde nicht abgeschlossen|L’accesso con Google non è stato completato|Googleでのログインが完了しませんでした|لم يكتمل تسجيل الدخول عبر Google\nAdd a short bio|");
+// ── Real profiles (roadmap step 2, part 2, founder 29 Nov): profile edits and the photo are saved on the server ──
+// • any change to name, bio, city, interests, gender, personal details or privacy switches is sent to Supabase (batched)
+// • a username change goes through the server's 30-day rule
+// • "Choose photo" / "Take photo" open the iPhone's photo picker / camera, the photo is shrunk and stored in our storage
+// • logging in on another phone loads everything back
+change("profiles: photo can be a real picture", "<span class=\"face\" style=\"background:${p.color}\">${p.photo?`<span style=\"font-size:1.25em\">${p.photo}</span>`",
+  "<span class=\"face\" style=\"background:${p.color}\">${p.photo&&/^https:/.test(p.photo)?`<img src=\"${esc(p.photo)}\" alt=\"\" style=\"width:100%;height:100%;object-fit:cover;border-radius:50%\" draggable=\"false\">`:p.photo?`<span style=\"font-size:1.25em\">${p.photo}</span>`");
+change("profiles: sync helpers", "function authDone(){",
+`const GENDER_MAP={Woman:'woman',Man:'man','Non-binary':'non_binary','Prefer not to say':'unspecified'};
+const GENDER_BACK=Object.fromEntries(Object.entries(GENDER_MAP).map(([a,b])=>[b,a]));
+function profSnap(){ const m=S.me||{}, pr=S.prefs||{}; return {display_name:(m.name||'').trim().slice(0,24), bio:(m.bio||'').slice(0,300)||null, city:(m.city||'').trim().slice(0,40)||null,
+  show_city:pr.showCity!==false, show_age:pr.showAge!==false, show_online:pr.showOnline!==false, interests:(m.interests||[]).slice(0,60), gender:GENDER_MAP[m.gender]||null,
+  details:{mbti:m.mbti||'',zodiac:m.zodiac||'',home:m.home||'',job:m.job||'',school:m.school||'',places:m.places||''}, avatar_url:/^https:/.test(m.photo||'')?m.photo:null}; }
+function profSync(){ if(!S.sbUid||!S.sbProfile||!S.onboarded) return; clearTimeout(profSync.t); profSync.t=setTimeout(async()=>{
+  const snap=profSnap(), js=JSON.stringify(snap);
+  if(S.sbHandle&&S.me.handle&&S.me.handle!==S.sbHandle&&!profSync.uBusy){ profSync.uBusy=true; const want=S.me.handle;
+    try{ await SB.rpc('change_username',{p_username:want}); S.sbHandle=want; save(); }catch(e){ S.me.handle=S.sbHandle; save(); render(); toast(/too_soon/.test(e.message)?'You can change your username once every 30 days':sbErrText(e),5000); } profSync.uBusy=false; }
+  if(js===S.sbSynced||!snap.display_name) return;
+  try{ await SB.call('/rest/v1/profiles?id=eq.'+S.sbUid,{method:'PATCH',body:js,headers:{Prefer:'return=minimal'}}); S.sbSynced=js; saveNow(); }catch(e){ if(e.code!=='offline') console.warn('profile sync',e.message); } },1200); }
+window.addEventListener('online',()=>profSync());
+// a real photo: the iPhone picker or camera → shrunk to 640 px → our storage → the profile
+function pickPhoto(cam){ if(!S.sbUid) return false; const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; if(cam) inp.setAttribute('capture','user'); inp.style.display='none';
+  inp.onchange=async()=>{ const f=inp.files&&inp.files[0]; inp.remove(); if(!f) return; UI.photoBusy=true; render(); toast('Uploading your photo…');
+    try{ const img=await new Promise((ok,ko)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=ko; im.src=URL.createObjectURL(f); });
+      const sz=640, sc=Math.max(sz/img.width,sz/img.height), c=document.createElement('canvas'); c.width=c.height=sz; const g=c.getContext('2d'); g.drawImage(img,(sz-img.width*sc)/2,(sz-img.height*sc)/2,img.width*sc,img.height*sc);
+      const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.86)); const path=S.sbUid+'/avatar-'+Date.now()+'.jpg'; const t=await SB.token();
+      const r=await fetch(SBC.url+'/storage/v1/object/avatars/'+path,{method:'POST',headers:{apikey:SBC.key,Authorization:'Bearer '+t,'Content-Type':'image/jpeg','x-upsert':'true'},body:blob});
+      if(!r.ok) throw new Error('upload '+r.status);
+      S.me.photo=SBC.url+'/storage/v1/object/public/avatars/'+path; S.me.photoBg='#222'; UI.photoBusy=false; if(UI.sheet&&UI.sheet.t==='photopick') UI.sheet=null; save(); render(); profSync(); toast('Photo saved · we check every photo');
+    }catch(e){ UI.photoBusy=false; render(); toast('Couldn’t upload the photo · Try again',5000); } };
+  document.body.appendChild(inp); inp.click(); return true; }
+function authDone(){`);
+change("profiles: every save also syncs the profile", "const saveNow=()=>{ clearTimeout(saveNow.t); saveNow.t=0; try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} };",
+  "const saveNow=()=>{ clearTimeout(saveNow.t); saveNow.t=0; try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} try{ if(window.profSync) profSync(); }catch(e){} };");
+change("profiles: expose sync", "window.SB=SB;", "window.SB=SB; setTimeout(()=>{ window.profSync=profSync; },0);");
+change("profiles: sign-up photo buttons use the real picker", "case 'ob-photo': { UI.promise=(document.getElementById('ob-promise')||{}).checked;",
+  "case 'ob-photo': { UI.promise=(document.getElementById('ob-promise')||{}).checked; if((v==='lib'||v==='cam')&&S.sbUid&&pickPhoto(v==='cam')) break;");
+change("profiles: change photo uses the real picker", "if(sh.t==='photopick') inner=`<div class=\"sheethead\"><h3>Change photo</h3><button class=\"ibtn\" data-a=\"close\" aria-label=\"Close\">${ic('close')}</button></div>",
+  "if(sh.t==='photopick') inner=`<div class=\"sheethead\"><h3>Change photo</h3><button class=\"ibtn\" data-a=\"close\" aria-label=\"Close\">${ic('close')}</button></div>${S.sbUid?`<div style=\"display:flex;gap:10px\"><button class=\"btn block\" data-a=\"realphoto\" data-v=\"lib\" ${UI.photoBusy?'disabled':''}>${ic('photo','style=\"width:18px;height:18px\"')} <span>Choose photo</span></button><button class=\"btn block glass\" data-a=\"realphoto\" data-v=\"cam\" ${UI.photoBusy?'disabled':''}>${ic('camera','style=\"width:18px;height:18px\"')} <span>Take photo</span></button></div><span class=\"muted\" style=\"font-size:12.5px;text-align:center\">No nudity, violence, hate symbols or photos of children. Every photo is checked.</span>`:''}`+(S.sbUid?'':`");
+change("profiles: change photo sheet end", "<span class=\"muted\" style=\"font-size:12.5px;text-align:center\">Demo photos. In the app you pick from your library or take a photo. Every photo is checked.</span>`;",
+  "<span class=\"muted\" style=\"font-size:12.5px;text-align:center\">Demo photos. In the app you pick from your library or take a photo. Every photo is checked.</span>`);");
+change("profiles: real photo action", "case 'setphoto':", "case 'realphoto': pickPhoto(v==='cam'); break;\n    case 'setphoto':");
+// after the profile is created: remember what the server has
+change("profiles: remember the synced state after sign-up", "S.sbProfile=true; save(); act0('ob-next');", "S.sbProfile=true; S.sbHandle=S.me.handle; save(); act0('ob-next');");
+// logging in loads every field back
+change("profiles: load on log-in", "Object.assign(S.me,{name:p.display_name,handle:p.username,cc:p.country_code,city:p.city||'',bio:p.bio||S.me.bio||''}); S.prefs.showCity=p.show_city;",
+  "Object.assign(S.me,{name:p.display_name,handle:p.username,cc:p.country_code,city:p.city||'',bio:p.bio||'',interests:p.interests||[],gender:GENDER_BACK[p.gender]||S.me.gender,photo:p.avatar_url||S.me.photo||''},p.details||{}); if(p.avatar_url) S.me.photoBg='#222'; S.prefs.showCity=p.show_city; S.prefs.showAge=p.show_age; S.prefs.showOnline=p.show_online; S.sbHandle=p.username; S.sbSynced=JSON.stringify(profSnap());");
+change("profiles: translations", "Add a short bio|", [
+  "Uploading your photo…|Envoi de ta photo…|Subiendo tu foto…|Enviando sua foto…|Dein Foto wird hochgeladen…|Caricamento della foto…|写真をアップロード中…|جارٍ رفع صورتك…",
+  "Photo saved|Photo enregistrée|Foto guardada|Foto salva|Foto gespeichert|Foto salvata|写真を保存しました|تم حفظ الصورة",
+  "Couldn’t upload the photo|Impossible d’envoyer la photo|No se pudo subir la foto|Não foi possível enviar a foto|Foto konnte nicht hochgeladen werden|Impossibile caricare la foto|写真をアップロードできませんでした|تعذّر رفع الصورة",
+  "You can change your username once every 30 days|Tu peux changer ton nom d’utilisateur une fois tous les 30 jours|Puedes cambiar tu nombre de usuario una vez cada 30 días|Você pode mudar seu nome de usuário uma vez a cada 30 dias|Du kannst deinen Benutzernamen alle 30 Tage einmal ändern|Puoi cambiare il nome utente una volta ogni 30 giorni|ユーザー名の変更は30日に1回までです|يمكنك تغيير اسم المستخدم مرة كل 30 يومًا",
+  "No nudity, violence, hate symbols or photos of children. Every photo is checked.|Pas de nudité, de violence, de symboles haineux ni de photos d’enfants. Chaque photo est vérifiée.|Sin desnudos, violencia, símbolos de odio ni fotos de niños. Revisamos cada foto.|Sem nudez, violência, símbolos de ódio ou fotos de crianças. Cada foto é verificada.|Keine Nacktheit, Gewalt, Hasssymbole oder Fotos von Kindern. Jedes Foto wird geprüft.|Niente nudità, violenza, simboli d’odio o foto di bambini. Ogni foto viene controllata.|ヌード・暴力・差別的なシンボル・子どもの写真は禁止です。すべての写真を確認します。|ممنوع العري والعنف ورموز الكراهية وصور الأطفال. نراجع كل صورة.",
+  ].join("\n") + "\nAdd a short bio|");
+
 const FIT_JS = `<script>
 /* [app] make header rows fit the screen (.top = page headers, .sheethead = pop-up titles) */
 (function(){

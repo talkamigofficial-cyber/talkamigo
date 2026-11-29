@@ -157,3 +157,7 @@ Date · decision · why. Newest at the bottom.
 - Founder agreed as long as it's free. Supabase scheduled job (pg_cron, hourly) → server function `signup-reminders` → Brevo free plan.
 - Who: people who confirmed their email/Google but never finished sign-up (no profile or no learning language). At most 2 reminders (~24 h and ~72 h after starting, values in app_config `signup_reminder_hours`; switch `signup_reminders_on`), none after 14 days, none once finished, "Don't remind me again" link in every email. Email in the language they signed up in (8 languages).
 - Needs the founder to add two Edge Function secrets in Supabase: BREVO_API_KEY (Brevo → SMTP & API → API keys) and SENDER_EMAIL. Until then the job runs and sends nothing.
+
+## 29 Nov 2026 — Real profiles (roadmap step 2, part 2)
+- Profile fields, privacy switches and the profile photo are now saved on the server and come back on any phone. Photos: Supabase Storage (free tier), own-folder rules, 640 px JPEG.
+- Open: automatic photo checking (moderation API) — a paid service, to choose later with the founder.
