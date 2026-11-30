@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
         const a = await stripe2('/core/accounts', { contact_email: user.email || undefined, display_name: prof.display_name, dashboard: 'express',
           identity: { country: prof.country_code.toLowerCase(), entity_type: 'individual' },
           configuration: { recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } } },
-          defaults: { responsibilities: { fees_collector: 'application', losses_collector: 'application' } }, metadata: { talkamigo_user: uid } }, 'POST', 'acct-v2-' + uid);
+          defaults: { responsibilities: { fees_collector: 'application', losses_collector: 'application' } }, metadata: { talkamigo_user: uid } }, 'POST', 'acct-v2b-' + uid);
         acct = (await db('/rest/v1/payout_accounts', { method: 'POST', body: JSON.stringify({ user_id: uid, stripe_account_id: a.id, country: prof.country_code }) }))[0];
       }
       const back = SB + '/functions/v1/payouts?back=1';
