@@ -144,7 +144,7 @@ Deno.serve(async (req) => {
       const cur = String(body.currency || 'eur').toLowerCase();
       if (!['eur', 'gbp', 'chf'].includes(cur)) return json({ error: 'bad_currency' }, 400);
       // Payment Intents with Stripe's test card whose money is available at once (the old Charges method is retired)
-      const pi = await stripe('/payment_intents', { amount: '5000', currency: cur, payment_method: 'pm_card_bypassPending', 'payment_method_types[]': 'card', confirm: 'true', description: 'TalkAmigo test top-up' }, 'POST', 'topup-' + uid + '-' + Math.floor(Date.now() / 60000));
+      const pi = await stripe('/payment_intents', { amount: '5000', currency: cur, payment_method: 'pm_card_bypassPending', 'automatic_payment_methods[enabled]': 'true', 'automatic_payment_methods[allow_redirects]': 'never', confirm: 'true', description: 'TalkAmigo test top-up' }, 'POST', 'topup2-' + uid + '-' + Date.now());
       if (pi.status !== 'succeeded') return json({ error: 'topup_' + pi.status }, 400);
       return json({ ok: true, amount_minor: pi.amount, currency: pi.currency });
     }
