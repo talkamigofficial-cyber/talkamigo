@@ -1694,6 +1694,118 @@ change("tz: CSS", "</style>", `.ctime:first-child{margin-left:0!important}
 .ctime small{font-size:.9em;opacity:.8}
 </style>`);
 
+// ===== Full audit fixes, app side (30 Nov 2026) =====
+// Supabase client: one shared token refresh, never send a request "logged out" by accident, my_account() for your own data,
+// log-out clears this phone first.
+change("audit: no request without a login", "if(auth!==false){ const t=await SB.token(); if(t) h.Authorization='Bearer '+t; }",
+  "if(auth!==false){ const t=await SB.token(); if(!t){ const x=new Error('not_signed_in'); x.code='auth'; throw x; } h.Authorization='Bearer '+t; }");
+change("audit: one token refresh at a time", "async token(){ let s=SB.sess(); if(!s) return null; if((s.expires_at||0)*1000-Date.now()<60000){ try{ const j=await SB.call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:s.refresh_token})},false); s=SB.wrap(j); SB.keep(s); }catch(e){ if(e.status===400||e.status===401) SB.keep(null); return null; } } return s.access_token; },",
+  "async token(){ const s=SB.sess(); if(!s) return null; if((s.expires_at||0)*1000-Date.now()>=60000) return s.access_token;\n    if(!SB._ref) SB._ref=(async()=>{ try{ const j=await SB.call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:s.refresh_token})},false); const n=SB.wrap(j); if(!n.user&&s.user) n.user=s.user; SB.keep(n); return n.access_token; }catch(e){ if(e.status===400||e.status===401) SB.keep(null); return null; } finally{ setTimeout(()=>{ SB._ref=null; },0); } })();\n    return SB._ref; },");
+change("audit: your own account in one call", "async profile(uid){ const r=await SB.call('/rest/v1/profiles?id=eq.'+uid+'&select=*'); return (r&&r[0])||null; },",
+  "async profile(){ return (await SB.rpc('my_account'))||null; },");
+change("audit: log out clears this phone first", "async logout(){ try{ await SB.call('/auth/v1/logout',{method:'POST'}); }catch(e){} SB.keep(null); }",
+  "async logout(){ const s=SB.sess(); SB.keep(null); SB._ref=null; if(!s||!s.access_token) return; try{ await fetch(SBC.url+'/auth/v1/logout',{method:'POST',headers:{apikey:SBC.key,Authorization:'Bearer '+s.access_token}}); }catch(e){} }");
+
+// log-in: finished accounts load everything (birthday, gender, languages…); unfinished ones resume sign-up where they stopped;
+// a server/network error is shown instead of being taken for "new account"
+change("audit: new log-in flow", "async function sbAfterVerify(s,via){", `async function sbAfterVerify(s,via){ via=via||'email'; const A=UI.auth||(UI.auth={mode:'signin'}); const uid=s.user&&s.user.id; let p=null;
+  for(let k=0;;k++){ try{ p=await SB.profile(); break; }catch(e){ if(k<2&&e.code!=='auth'){ await new Promise(r=>setTimeout(r,1000*(k+1))); continue; } SB.keep(null); if(UI.auth){ UI.auth.code=''; UI.auth.step=UI.auth.m==='email'?'email':'pick'; } render(); toast(e.code==='offline'?sbErrText(e):'Couldn’t load your account · Ask for a new code and try again',6000); return; } }
+  const fill=()=>{ Object.assign(S.me,{name:p.display_name||'',handle:p.username||'',cc:p.country_code||'',city:p.city||'',bio:p.bio||'',interests:p.interests||[],gender:GENDER_BACK[p.gender]||'',photo:p.avatar_url||'',video:false},p.details||{});
+    if(p.birthdate) S.me.bday=p.birthdate; if(p.avatar_url) S.me.photoBg='#222'; S.prefs.showCity=p.show_city!==false; S.prefs.showAge=p.show_age!==false; S.prefs.showOnline=p.show_online!==false; S.sbHandle=p.username;
+    const L=p.languages||[], nat=L.filter(x=>x.kind==='native').map(x=>LNAME_OF(x.language_code)), lrn=L.filter(x=>x.kind==='learning');
+    S.me.natives=nat; S.me.native=nat[0]||''; S.me.langs=lrn.map(x=>LNAME_OF(x.language_code)); S.me.levels={}; lrn.forEach(x=>{ S.me.levels[LNAME_OF(x.language_code)]=x.level; }); S.me.learning=S.me.langs[0]||''; S.me.level=S.me.levels[S.me.learning]||'';
+    S.me.prevPhotos=(S.me.prevPhotos||[]).filter(u=>u!==S.me.photo); try{ S.sbSynced=JSON.stringify(profSnap()); }catch(e){} };
+  if(p&&p.signup_done){ const o=acctsLoad(); const hit=Object.values(o).find(a=>a&&a.sbUid===uid); if(S.me.handle&&S.lastAuth&&S.sbUid!==uid) stashAcct();
+    if(hit) loadAcct(hit); else if(S.sbUid!==uid) newAcct(via);
+    S.sbUid=uid; S.sbProfile=true; S.sbDonePend=false; S.lastAuth=via; S.links=S.links||{}; S.links[via]=true; fill(); if(typeof payoutsCall==='function') payoutsCall('status').then(j=>{ S.payout=j.account||null; save(); }).catch(()=>{});
+    if(UI.wLang) S.prefs.appLang=UI.wLang; S.signupRec=S.signupRec||{status:'finished'}; S.onboarded=true; S.toured=true; UI.auth=null; S.tab='moments'; S.stack=[]; save(); render(); toast('Welcome back, '+S.me.name+'!'); return; }
+  if(p){ A.mode='create'; A.m=via; A.step=null; authDone(); S.sbUid=uid; S.sbProfile=true; S.lastAuth=via; S.authEmail=(s.user&&s.user.email)||S.authEmail; fill();
+    UI.obSrc=true; UI.obStep=!S.me.natives.length?2:!S.me.langs.length?3:4; UI.uname=S.me.handle; save(); render(); toast('Welcome back · Let’s finish your profile'); return; }
+  return sbAfterVerify_new(s,via); }
+async function sbAfterVerify_new(s,via){`);
+change("audit: new accounts skip the old profile check", "async function sbAfterVerify_new(s,via){ via=via||'email'; const A=UI.auth||(UI.auth={mode:'signin'}); const uid=s.user&&s.user.id; let p=null; try{ p=await SB.profile(uid); }catch(e){}",
+  "async function sbAfterVerify_new(s,via){ via=via||'email'; const A=UI.auth||(UI.auth={mode:'signin'}); const uid=s.user&&s.user.id; let p=null;");
+// Verify tapped twice / auto-check + paste: stay busy until the whole log-in is done
+change("audit: verify stays busy until logged in", "SB.verify(A.email,A.code).then(s=>{ UI.authBusy=null; return sbAfterVerify(s); }).catch(e=>{ UI.authBusy=null;",
+  "SB.verify(A.email,A.code).then(s=>sbAfterVerify(s)).then(()=>{ UI.authBusy=null; render(); }).catch(e=>{ UI.authBusy=null;");
+change("audit: google link with a broken address", "if(i>0) q[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1).replace(/\\+/g,' ')); });",
+  "if(i>0) try{ q[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1).replace(/\\+/g,' ')); }catch(e){} });");
+// the server learns when sign-up is really finished (another phone then opens the app instead of skipping steps)
+change("audit: tell the server sign-up is finished", "sigRec('finished'); S.onboarded=true;", "sigRec('finished'); if(S.sbUid){ S.sbDonePend=true; sbFinish(); } S.onboarded=true;");
+change("audit: finish helper", "function authDone(){", "function sbFinish(){ if(!S.sbUid||!S.sbDonePend||sbFinish.busy) return; sbFinish.busy=true; SB.rpc('finish_signup').then(()=>{ S.sbDonePend=false; save(); }).catch(()=>{}).finally(()=>{ sbFinish.busy=false; }); }\nfunction authDone(){");
+// profile sync: check again when the timer fires (log-out / another account meanwhile), retry the finish flag
+change("audit: profile sync checks when it fires", "function profSync(){ if(!S.sbUid||!S.sbProfile||!S.onboarded) return; clearTimeout(profSync.t); profSync.t=setTimeout(async()=>{",
+  "function profSync(){ if(!S.sbUid||!S.sbProfile||!S.onboarded) return; if(S.sbDonePend) sbFinish(); clearTimeout(profSync.t); const u0=S.sbUid; profSync.t=setTimeout(async()=>{ if(S.sbUid!==u0||!S.sbProfile||!S.onboarded) return;");
+// My languages → saved on the server too
+change("audit: language changes saved on the server", "case 'lg-save': { if(!UI.lgd){ pop(); break; }; lgSave();",
+  "case 'lg-save': { if(!UI.lgd){ pop(); break; }; lgSave(); if(S.sbUid&&S.sbProfile) SB.rpc('set_languages',{p_native:(S.me.natives||[]).map(langCode),p_learning:(S.me.langs||[]).map(l=>({code:langCode(l),level:(S.me.levels||{})[l]||'A1'}))}).catch(e=>toast(sbErrText(e),5000));");
+// log-out: nothing from this account carries over
+change("audit: clean log-out", "case 'logout': if(S.sbUid) SB.logout();", "case 'logout': if(S.sbUid) SB.logout(); sbClean();");
+change("audit: clean log-out 2", "case 'logoutgo': { if(S.sbUid) SB.logout();", "case 'logoutgo': { if(S.sbUid) SB.logout(); sbClean();");
+change("audit: clean helper", "function authDone(){", "function sbClean(){ try{ clearTimeout(profSync.t); }catch(e){} profSync.uBusy=false; UI.payBusy=false; UI.photoBusy=false; UI.unameSrv=null; UI.authBusy=null; try{ window.cropClose&&window.cropClose(); }catch(e){} }\nfunction authDone(){");
+// photo upload: needs a login; a cancelled picker leaves nothing behind
+change("audit: photo needs a login", "const path=S.sbUid+'/avatar-'+Date.now()+'.jpg'; const t=await SB.token();", "const path=S.sbUid+'/avatar-'+Date.now()+'.jpg'; const t=await SB.token(); if(!t) throw new Error('auth');");
+change("audit: cancelled picker", "inp.style.display='none';\n  inp.onchange=", "inp.style.display='none'; inp.addEventListener('cancel',()=>inp.remove());\n  inp.onchange=");
+// crop screen: only one at a time; closes on log-out and when a call starts
+change("audit: one crop screen", "img.onload=()=>{\n    const ar=document.documentElement.dir==='rtl';", "img.onload=()=>{ if(window.cropClose) window.cropClose();\n    const ar=document.documentElement.dir==='rtl';");
+change("audit: crop close handle", "const close=(v)=>{ window.removeEventListener('resize',onR); w.remove(); URL.revokeObjectURL(url); done(v); };",
+  "const close=(v)=>{ window.removeEventListener('resize',onR); w.remove(); URL.revokeObjectURL(url); window.cropClose=null; done(v); }; window.cropClose=()=>close(null);");
+change("audit: a call closes the crop screen", "function incomingCall(who,type){ if(!who||!P[who]||UI.call||UI.gcall||UI.inCall||isBlocked(who)) return false;",
+  "function incomingCall(who,type){ if(!who||!P[who]||UI.call||UI.gcall||UI.inCall||isBlocked(who)) return false; if(window.cropClose) window.cropClose();");
+// old photos: never listed twice
+change("audit: old photos never twice", "S.me.prevPhotos=(S.me.prevPhotos||[]).filter(x=>x!==u); if(cur&&/^https:/.test(cur)) S.me.prevPhotos=[cur,...S.me.prevPhotos].slice(0,8);",
+  "S.me.prevPhotos=(S.me.prevPhotos||[]).filter(x=>x!==u&&x!==cur); if(cur&&/^https:/.test(cur)) S.me.prevPhotos=[cur,...S.me.prevPhotos].slice(0,8);");
+// deleting messages never shifts the other messages (replies point at messages by their place in the chat)
+change("audit: deleted correction keeps its place", "S.chats[cid].msgs=S.chats[cid].msgs.filter(x=>!(x&&x.f==='fix'&&old&&x.wrong===old)); }",
+  "S.chats[cid].msgs.forEach(x=>{ if(x&&x.f==='fix'&&old&&x.wrong===old){ x.f=x.by==='me'?'me':'them'; x.del=true; x.t=''; } }); }");
+change("audit: delete for me keeps places", "else S.chats[cid].msgs.splice(+ii,1);",
+  "else { const mm=S.chats[cid].msgs[+ii]; if(mm){ mm.hid=true; } S.chats[cid].msgs.forEach(x=>{ if(x&&x.re&&+x.re.i===+ii){ x.re.sn=['This message is no longer here','']; x.re.t=''; } }); }");
+// missed call while hosting a live: the chat shows in the list
+change("audit: messages deleted for me stay hidden", "const msgs=c.msgs.map((m,i)=>{\n    if(m.f==='fix')", "const msgs=c.msgs.map((m,i)=>{ if(m&&m.hid) return '';\n    if(m.f==='fix')");
+change("audit: chat preview skips hidden messages", "const last=(id)=>{const m=S.chats[id].msgs; const x=m[m.length-1];", "const last=(id)=>{const m=S.chats[id].msgs.filter(y=>!(y&&y.hid)); const x=m[m.length-1];");
+change("audit: missed call chat in the list", "c.unread=(c.unread||0)+1; save(); return false; }", "c.unread=(c.unread||0)+1; S.order=[who,...S.order.filter(x=>x!==who)]; save(); return false; }");
+// time zones: half-hour zones (India +5:30, Newfoundland −3:30) and no date parsing (safe on iPhone)
+change("audit: tz offset helper", "function tzOf(p){", "function tzMin(z){ try{ const v=new Intl.DateTimeFormat('en-US',{timeZone:z,timeZoneName:'longOffset'}).formatToParts(new Date()).find(x=>x.type==='timeZoneName').value; const m=v.match(/([+-−])(\\d{1,2}):?(\\d{2})?/); return m?(m[1]==='+'?1:-1)*(+m[2]*60+(+m[3]||0)):0; }catch(e){ return 0; } }\nfunction tzDiff(tz){ const d=tzMin(tz)-tzMin(myTz()); if(!d) return ''; const a=Math.abs(d), s=d>0?'+':'−'; return a%60?s+Math.floor(a/60)+':'+String(a%60).padStart(2,'0'):s+(a/60)+' h'; }\nfunction tzOf(p){");
+change("audit: chat time offset", "const off=z=>new Date(now.toLocaleString('en-US',{timeZone:z})).getTime(); const h=Math.round((off(tz)-off(myTz()))/36e5);", "const h=tzDiff(tz);");
+change("audit: chat time offset text", "${h?` <small>(${h>0?'+':'−'}${Math.abs(h)} h)</small>`:''}", "${h?` <small>(${h})</small>`:''}");
+change("audit: profile time offset", "const off=z=>{ const d=new Date(now.toLocaleString('en-US',{timeZone:z})); return d.getTime(); }; const mine=Intl.DateTimeFormat().resolvedOptions().timeZone; const h=Math.round((off(tz)-off(mine))/36e5);", "const h=tzDiff(tz);");
+change("audit: profile time offset text", "${h?` <small>${h>0?'+':'−'}${Math.abs(h)} h</small>`:''}", "${h?` <small>${h}</small>`:''}");
+
+// ── Teachers choose when Stripe pays their bank: every day / every week / every month ──
+change("payout schedule: wallet row", "<span>${S.payout&&S.payout.payouts_enabled?'Payout account ready · Manage':S.payout&&S.payout.details_submitted?'Stripe is checking your details':'Set up payouts with Stripe'}</span></button>`:''}",
+  "<span>${S.payout&&S.payout.payouts_enabled?'Payout account ready · Manage':S.payout&&S.payout.details_submitted?'Stripe is checking your details':'Set up payouts with Stripe'}</span></button>${S.payout&&S.payout.payouts_enabled&&isTeach()?`<button class=\"btn small glass\" data-a=\"sheet\" data-v=\"paysched\">${ic('cal','style=\"width:16px;height:16px\"')} <span>Payout schedule</span> <span class=\"muted\" style=\"font-weight:600\">· ${esc(schedText())}</span></button>`:''}`:''}");
+change("payout schedule: sheet", "if(sh.t==='photopick') inner=`", "if(sh.t==='paysched'){ const P0=S.payout||{}, ps=UI.ps||(UI.ps={iv:P0.payout_interval||'weekly',an:P0.payout_anchor||(P0.payout_interval==='monthly'?'1':'friday')}); const wd=['monday','tuesday','wednesday','thursday','friday'], dn=(d)=>new Date(2024,0,d==='monday'?1:d==='tuesday'?2:d==='wednesday'?3:d==='thursday'?4:5).toLocaleDateString(LOC(),{weekday:'long'});\n    const opt=(k,l,sub)=>`<button class=\"psopt ${ps.iv===k?'on':''}\" data-a=\"ps-iv\" data-v=\"${k}\"><span class=\"psr\"></span><span style=\"flex:1;text-align:left\"><b>${l}</b><small>${sub}</small></span></button>`;\n    inner=`<div class=\"sheethead\"><h3>Payout schedule</h3><button class=\"ibtn\" data-a=\"close\" aria-label=\"Close\">${ic('close')}</button></div><span class=\"muted\" style=\"font-size:13.5px\">When Stripe sends your earnings to your bank. Money arrives 1–3 working days later.</span>`\n      +opt('daily','Every day','As soon as money is available')+opt('weekly','Every week','On the day you choose')+(ps.iv==='weekly'?`<div class=\"pschips\">${wd.map(d=>`<button class=\"chip ${ps.an===d?'on':''}\" data-a=\"ps-an\" data-v=\"${d}\">${esc(dn(d))}</button>`).join('')}</div>`:'')\n      +opt('monthly','Every month','On the day you choose')+(ps.iv==='monthly'?`<div class=\"pschips\">${['1','15','31'].map(d=>`<button class=\"chip ${String(ps.an)===d?'on':''}\" data-a=\"ps-an\" data-v=\"${d}\">${d==='31'?'Last day':d==='1'?'1st':'15th'}</button>`).join('')}</div>`:'')\n      +`<button class=\"btn block\" data-a=\"ps-save\" ${UI.psBusy?'disabled':''}>${UI.psBusy?'<span class=\"spin\"></span>':'Save'}</button>`; }\n  if(sh.t==='photopick') inner=`");
+change("payout schedule: actions", "case 'realphoto':", `case 'ps-iv': UI.ps=UI.ps||{}; UI.ps.iv=v; UI.ps.an=v==='weekly'?'friday':v==='monthly'?'1':null; render(); break;
+    case 'ps-an': UI.ps=UI.ps||{}; UI.ps.an=v; render(); break;
+    case 'ps-save': { if(UI.psBusy||!UI.ps) break; UI.psBusy=true; render(); payoutsCall('schedule',{interval:UI.ps.iv,anchor:UI.ps.an}).then(j=>{ UI.psBusy=false; S.payout=Object.assign(S.payout||{},{payout_interval:j.schedule.interval,payout_anchor:j.schedule.anchor}); UI.ps=null; UI.sheet=null; save(); render(); toast('Payout schedule saved · '+schedText()); }).catch(e=>{ UI.psBusy=false; render(); toast(payoutErr(e),5000); }); break; }
+    case 'realphoto':`);
+change("payout schedule: text helper", "function authDone(){", "function schedText(){ const p=S.payout||{}, iv=p.payout_interval||'weekly', an=p.payout_anchor; if(iv==='daily') return TX('Every day'); if(iv==='monthly') return TX(an==='31'?'Last day of the month':an==='15'?'Every 15th':'Every 1st of the month');\n  const i=['monday','tuesday','wednesday','thursday','friday'].indexOf(an||'friday'); return TX('Every week')+' · '+new Date(2024,0,(i<0?4:i)+1).toLocaleDateString(LOC(),{weekday:'long'}); }\nfunction authDone(){");
+change("payout schedule: CSS", "</style>", `.psopt{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:0;background:var(--chip);color:var(--ink);width:100%}
+.psopt b{display:block;font-size:15px}.psopt small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.psr{width:20px;height:20px;border-radius:50%;border:2px solid var(--muted);flex-shrink:0}
+.psopt.on .psr{border:6px solid var(--brand)}
+.pschips{display:flex;gap:8px;flex-wrap:wrap;padding:0 4px}
+</style>`);
+change("audit: translations", "Add a short bio|", [
+  "Couldn’t load your account|Impossible de charger ton compte|No se pudo cargar tu cuenta|Não foi possível carregar sua conta|Dein Konto konnte nicht geladen werden|Impossibile caricare il tuo account|アカウントを読み込めませんでした|تعذّر تحميل حسابك",
+  "Ask for a new code and try again|Demande un nouveau code et réessaie|Pide un código nuevo e inténtalo otra vez|Peça um novo código e tente de novo|Fordere einen neuen Code an und versuch es noch mal|Chiedi un nuovo codice e riprova|新しいコードをもらってもう一度試してね|اطلب رمزًا جديدًا وحاول مجددًا",
+  "Let’s finish your profile|Finissons ton profil|Terminemos tu perfil|Vamos terminar seu perfil|Lass uns dein Profil fertigstellen|Finiamo il tuo profilo|プロフィールを仕上げよう|لننهِ ملفك الشخصي",
+  "Payout schedule|Calendrier des versements|Calendario de pagos|Calendário de pagamentos|Auszahlungsplan|Calendario dei pagamenti|受け取りスケジュール|جدول المدفوعات",
+  "When Stripe sends your earnings to your bank. Money arrives 1–3 working days later.|Quand Stripe envoie tes gains sur ton compte bancaire. L’argent arrive 1 à 3 jours ouvrés plus tard.|Cuándo Stripe envía tus ganancias a tu banco. El dinero llega de 1 a 3 días hábiles después.|Quando o Stripe envia seus ganhos para o seu banco. O dinheiro chega de 1 a 3 dias úteis depois.|Wann Stripe deine Einnahmen auf dein Bankkonto überweist. Das Geld kommt 1–3 Werktage später an.|Quando Stripe invia i tuoi guadagni alla tua banca. Il denaro arriva 1–3 giorni lavorativi dopo.|Stripeが収益を銀行に送るタイミング。着金は1〜3営業日後です。|متى يرسل Stripe أرباحك إلى بنكك. يصل المال بعد 1–3 أيام عمل.",
+  "Every day|Chaque jour|Cada día|Todos os dias|Jeden Tag|Ogni giorno|毎日|كل يوم",
+  "Every week|Chaque semaine|Cada semana|Toda semana|Jede Woche|Ogni settimana|毎週|كل أسبوع",
+  "Every month|Chaque mois|Cada mes|Todo mês|Jeden Monat|Ogni mese|毎月|كل شهر",
+  "As soon as money is available|Dès que l’argent est disponible|En cuanto el dinero esté disponible|Assim que o dinheiro estiver disponível|Sobald Geld verfügbar ist|Appena il denaro è disponibile|お金が使えるようになったらすぐ|بمجرد توفر المال",
+  "On the day you choose|Le jour que tu choisis|El día que elijas|No dia que você escolher|An dem Tag, den du wählst|Nel giorno che scegli|選んだ日に|في اليوم الذي تختاره",
+  "Last day|Dernier jour|Último día|Último dia|Letzter Tag|Ultimo giorno|月末|آخر يوم",
+  "1st|1er|Día 1|Dia 1|1.|1°|1日|اليوم 1",
+  "15th|15|Día 15|Dia 15|15.|15|15日|اليوم 15",
+  "Last day of the month|Dernier jour du mois|Último día del mes|Último dia do mês|Letzter Tag des Monats|Ultimo giorno del mese|毎月末|آخر يوم في الشهر",
+  "Every 15th|Chaque 15 du mois|Cada día 15|Todo dia 15|Jeden 15.|Ogni 15 del mese|毎月15日|كل يوم 15",
+  "Every 1st of the month|Chaque 1er du mois|Cada día 1 del mes|Todo dia 1 do mês|Jeden 1. des Monats|Ogni 1° del mese|毎月1日|كل أول الشهر",
+  "Payout schedule saved|Calendrier des versements enregistré|Calendario de pagos guardado|Calendário de pagamentos salvo|Auszahlungsplan gespeichert|Calendario dei pagamenti salvato|受け取りスケジュールを保存しました|تم حفظ جدول المدفوعات",
+  ].join("\n") + "\nAdd a short bio|");
+
 const FIT_JS = `<script>
 /* [app] make header rows fit the screen (.top = page headers, .sheethead = pop-up titles) */
 (function(){

@@ -182,3 +182,13 @@ Date · decision · why. Newest at the bottom.
 - The chat header shows the other person's local time with the difference from yours, e.g. "23:21 (+9 h)", under "Online now" (or alone when they're offline, so it fits small phones).
 - It comes from the time zone set on their phone: each account saves its phone's time zone (`profiles.time_zone`, new column) every time the profile syncs, so it follows them when they travel. Sample people use their city/country.
 - Real chats (roadmap step 3) will read `time_zone` from the other person's profile.
+
+## 30 Nov 2026 — Full audit round (server + app) and teacher payout schedule
+- Founder asked for a full re-check of everything built recently (Stripe, log-in, profiles, photos, chats). Two independent code reviews + robot tests found and fixed:
+  - Money: cash-out double-spend when tapped several times at once; a rare double payment if the database failed right after Stripe sent money; Diamonds returned on failed bank payouts. All fixed and tested (see docs/features/payouts-stripe.md).
+  - Privacy: other people could read hidden fields (city when hidden, staff role, plan) and unfinished accounts. Now only public fields are readable, city only through `profile_city()` which respects "Show my city", and unfinished sign-ups are invisible.
+  - Log-in: an unfinished sign-up logged in on another phone skipped the remaining steps and showed sample languages; the birthday wasn't loaded (age showed 27). Now `my_account()` loads everything and unfinished sign-ups resume at the right step; `finish_signup()` marks the end. Verify tapped twice logs in once; token refresh shared; no request is ever sent without a login; log-out clears the phone first.
+  - Languages changed in My languages are now saved on the server. Half-hour time zones (India +5:30) shown correctly. Crop screen can't stack. Deleting a message no longer shifts reply quotes.
+  - Reminder emails: recorded before sending (never repeated), 24 h between the two, "finished" uses the sign-up flag. The hourly job is now in a migration.
+  - Display-name rule (no links/emails/phone numbers) applies to every later change, not only sign-up. Photo address must be in your own folder (works on dev, staging, production).
+- Teachers choose their payout schedule (every day / week / month) in Wallet; it's set on their Stripe account. Gift receivers keep "Cash out" on request.
