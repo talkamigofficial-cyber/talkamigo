@@ -89,7 +89,7 @@ export function BetaApp() {
   const insets = useSafeAreaInsets();
   const web = useRef<React.ComponentRef<typeof WebView>>(null);
   // the page gets the sizes before its first drawing (below), then again whenever they change (e.g. rotation)
-  const firstJs = useRef(insetsJs(FIRST_INSETS) + BRIDGE).current;
+  const firstJs = useRef(insetsJs(FIRST_INSETS) + `window.__appBack=${JSON.stringify(ExpoLinking.createURL('payout-done'))};` + BRIDGE).current;
   useEffect(() => { web.current?.injectJavaScript(insetsJs(insets)); }, [insets]);
 
   const [statusStyle, setStatusStyle] = useState<'light' | 'dark'>('light');
@@ -108,7 +108,7 @@ export function BetaApp() {
   }, [showPage]);
 
   const onMessage = useCallback((e: WebViewMessageEvent) => {
-    let m: { type?: string; style?: 'light' | 'dark'; title?: string; text?: string; url?: string; provider?: string };
+    let m: { type?: string; style?: 'light' | 'dark'; title?: string; text?: string; url?: string; provider?: string; back?: string };
     try { m = JSON.parse(e.nativeEvent.data); } catch { return; }
     if (m.type === 'ready') showPage();
     if (m.type === 'status' && m.style) setStatusStyle(m.style);
@@ -126,8 +126,10 @@ export function BetaApp() {
     }
     if (m.type === 'browser' && m.url) {
       // Stripe's hosted payout setup (and other secure web pages): the iPhone's secure browser, then tell the page it closed
-      WebBrowser.openBrowserAsync(m.url, { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET })
-        .finally(() => web.current?.injectJavaScript('window.sbBrowserClosed && window.sbBrowserClosed(); true;'));
+      // with a way back into the app, the secure window closes by itself when Stripe is done
+      const done = () => web.current?.injectJavaScript('window.sbBrowserClosed && window.sbBrowserClosed(); true;');
+      (m.back ? WebBrowser.openAuthSessionAsync(m.url, m.back) : WebBrowser.openBrowserAsync(m.url, { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET }))
+        .finally(done);
     }
     if (m.type === 'share') {
       const message = [m.text, Platform.OS === 'android' ? m.url : null].filter(Boolean).join(' ');

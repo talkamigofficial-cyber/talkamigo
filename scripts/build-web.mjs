@@ -1451,7 +1451,7 @@ change("stripe: payout helpers", "function authDone(){",
   const j=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(j.error||('HTTP '+r.status)),{status:r.status}); return j; }
 function payoutErr(e){ const m=String(e&&e.message||''); if(/not_configured/.test(m)) return 'Payouts aren’t switched on yet · Try again later'; if(/country_not_supported/.test(m)) return 'Cash-out isn’t available in your country yet'; if((e&&e.code==='auth')||/not_signed_in|no_profile/.test(m)) return 'Log in again to set up payouts'; return 'Couldn’t open Stripe · Try again'; }
 async function payoutSetup(){ if(!S.sbUid||!window.ReactNativeWebView) return false; if(UI.payBusy) return true; UI.payBusy=true; render();
-  try{ const j=await payoutsCall('onboard'); window.ReactNativeWebView.postMessage(JSON.stringify({type:'browser',url:j.url})); }catch(e){ UI.payBusy=false; render(); toast(payoutErr(e),5000); } return true; }
+  try{ const j=await payoutsCall('onboard',{back:window.__appBack||''}); window.ReactNativeWebView.postMessage(JSON.stringify({type:'browser',url:j.url,back:window.__appBack||''})); }catch(e){ UI.payBusy=false; render(); toast(payoutErr(e),5000); } return true; }
 window.sbBrowserClosed=async function(){ if(!UI.payBusy) return; try{ const j=await payoutsCall('status'); UI.payBusy=false; const A=j.account; S.payout=A||null;
     if(A&&A.details_submitted){ if(UI.tapp) UI.tapp.pay={name:S.me.name||'',bank:'Stripe',last4:A.payouts_enabled?'✓':'…',real:true}; toast(A.payouts_enabled?'Payouts ready · Stripe verified your account':'Details sent · Stripe is checking them'); }
     else toast('Payout setup not finished · You can continue any time'); save(); render(); }catch(e){ UI.payBusy=false; render(); toast(payoutErr(e),5000); } };

@@ -38,8 +38,11 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
   const url = new URL(req.url);
   if (req.method === 'GET') {
-    const back = '<meta name="viewport" content="width=device-width,initial-scale=1"><div style="font-family:-apple-system,sans-serif;padding:32px;text-align:center"><div style="font-size:24px;font-weight:800"><span>Talk</span><span style="color:#E0101F">Amigo</span></div><p style="font-size:17px">All set. You can go back to TalkAmigo.</p><p><a href="talkamigo://" style="color:#E0101F;font-weight:700">Open TalkAmigo</a></p></div>';
-    return new Response(back, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    // Stripe sends people back here when they finish (or leave) the setup. If the app gave its own address, jump back
+    // into the app (the secure window closes by itself); otherwise show a short note.
+    const to = url.searchParams.get('to') || '';
+    if (/^(exps?|talkamigo):\/\//.test(to)) return new Response(null, { status: 302, headers: { Location: to } });
+    return new Response('All set. You can close this window and go back to TalkAmigo.', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }
   if (!STRIPE) return json({ error: 'not_configured' }, 503);
   // who is asking (their login token)
@@ -62,9 +65,11 @@ Deno.serve(async (req) => {
           identity: { country: prof.country_code.toLowerCase(), entity_type: 'individual' },
           configuration: { recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } } },
           defaults: { responsibilities: { fees_collector: 'application', losses_collector: 'application' } }, metadata: { talkamigo_user: uid } }, 'POST', 'acct-v2b-' + uid);
+        await stripe('/accounts/' + a.id, { 'business_profile[mcc]': '8299', 'business_profile[product_description]': 'I teach languages and host conversation rooms on TalkAmigo, a language-exchange app. Learners book my lessons and send gifts inside the app, and TalkAmigo pays my earnings out to me.', 'business_profile[name]': prof.display_name || '' }).catch(() => {});
         acct = (await db('/rest/v1/payout_accounts', { method: 'POST', body: JSON.stringify({ user_id: uid, stripe_account_id: a.id, country: prof.country_code }) }))[0];
       }
-      const back = SB + '/functions/v1/payouts?back=1';
+      const appBack = typeof body.back === 'string' && /^(exps?|talkamigo):\/\//.test(body.back) ? body.back : '';
+      const back = SB + '/functions/v1/payouts?back=1' + (appBack ? '&to=' + encodeURIComponent(appBack) : '');
       const link = await stripe2('/core/account_links', { account: acct.stripe_account_id, use_case: { type: 'account_onboarding', account_onboarding: { configurations: ['recipient'], refresh_url: back, return_url: back } } });
       return json({ url: link.url });
     }
