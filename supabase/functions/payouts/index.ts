@@ -32,6 +32,7 @@ const v2Status = async (id: string) => {
   const due = (a.requirements?.entries || []).filter((e: { minimum_deadline?: { status?: string } }) => ['currently_due', 'past_due'].includes(e.minimum_deadline?.status || '')).length;
   return { payouts_enabled: ready && sb.payouts?.status === 'active', details_submitted: ready || due === 0 };
 };
+const DESC = 'I teach languages and host conversation rooms on TalkAmigo, a language-exchange app. Learners book my lessons and send gifts inside the app, and TalkAmigo pays my earnings out to me.';
 const CUR: Record<string, string> = { GB: 'gbp', CH: 'chf' };
 
 Deno.serve(async (req) => {
@@ -61,11 +62,15 @@ Deno.serve(async (req) => {
       if (!countries.includes(prof.country_code)) return json({ error: 'country_not_supported' }, 400);
       if (!acct) {
         // Stripe Accounts v2: an Express "recipient" account (Stripe collects ID & bank details on its own page)
+        // pre-fill everything TalkAmigo already knows (email, birthday, country, what they do); Stripe asks only for the rest
+        const bd = (await db('/rest/v1/profile_private?id=eq.' + uid + '&select=birthdate'))[0]?.birthdate as string | undefined;
+        const [y, m, d] = (bd || '').split('-').map(Number);
         const a = await stripe2('/core/accounts', { contact_email: user.email || undefined, display_name: prof.display_name, dashboard: 'express',
-          identity: { country: prof.country_code.toLowerCase(), entity_type: 'individual' },
+          identity: { country: prof.country_code.toLowerCase(), entity_type: 'individual',
+            individual: { ...(user.email ? { email: user.email } : {}), ...(y ? { date_of_birth: { day: d, month: m, year: y } } : {}) } },
           configuration: { recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } } },
-          defaults: { responsibilities: { fees_collector: 'application', losses_collector: 'application' } }, metadata: { talkamigo_user: uid } }, 'POST', 'acct-v2b-' + uid);
-        await stripe('/accounts/' + a.id, { 'business_profile[mcc]': '8299', 'business_profile[product_description]': 'I teach languages and host conversation rooms on TalkAmigo, a language-exchange app. Learners book my lessons and send gifts inside the app, and TalkAmigo pays my earnings out to me.', 'business_profile[name]': prof.display_name || '' }).catch(() => {});
+          defaults: { responsibilities: { fees_collector: 'application', losses_collector: 'application' }, profile: { product_description: DESC } }, metadata: { talkamigo_user: uid } }, 'POST', 'acct-v2c-' + uid);
+        await stripe('/accounts/' + a.id, { 'business_profile[mcc]': '8299', 'business_profile[name]': prof.display_name || '' }).catch(() => {});
         acct = (await db('/rest/v1/payout_accounts', { method: 'POST', body: JSON.stringify({ user_id: uid, stripe_account_id: a.id, country: prof.country_code }) }))[0];
       }
       const appBack = typeof body.back === 'string' && /^(exps?|talkamigo):\/\//.test(body.back) ? body.back : '';
