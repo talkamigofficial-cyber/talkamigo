@@ -46,13 +46,21 @@ async function payTeacher(uid: string) {
   try { tp = await db('/rest/v1/rpc/start_teacher_payout', { method: 'POST', body: JSON.stringify({ p_uid: uid }) }); }
   catch (e) { const m = (String((e as Error).message).match(/payout_account_not_ready|payout_in_progress|nothing_to_pay/) || [])[0]; if (m) return { error: m }; throw e; }
   const pa = (await db('/rest/v1/payout_accounts?user_id=eq.' + uid + '&select=stripe_account_id'))[0];
+  // a clear label in Stripe: "Lesson earnings · @william · 10 lessons · 24–30 Nov"
+  const who = (await db('/rest/v1/profiles?id=eq.' + uid + '&select=username,display_name'))[0] || {};
+  const prev = (await db('/rest/v1/teacher_payouts?teacher_id=eq.' + uid + '&status=in.(sent,paid)&id=neq.' + tp.id + '&order=created_at.desc&limit=1&select=created_at'))[0];
+  const since = prev ? prev.created_at : '1970-01-01T00:00:00Z';
+  const sales = await db('/rest/v1/teacher_earnings?teacher_id=eq.' + uid + '&kind=eq.lesson&created_at=gt.' + encodeURIComponent(since) + '&select=created_at&order=created_at.asc');
+  const d = (x: string) => new Date(x).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const range = sales.length ? (d(sales[0].created_at) === d(sales[sales.length - 1].created_at) ? d(sales[0].created_at) : d(sales[0].created_at) + '–' + d(sales[sales.length - 1].created_at)) : '';
+  const label = ['Lesson earnings', '@' + (who.username || '?'), sales.length + (sales.length === 1 ? ' lesson' : ' lessons'), range].filter(Boolean).join(' · ');
   const r = await fetch('https://api.stripe.com/v1/transfers', { method: 'POST', headers: { Authorization: 'Bearer ' + STRIPE, 'Content-Type': 'application/x-www-form-urlencoded', 'Idempotency-Key': 'tpayout-' + tp.id },
-    body: new URLSearchParams({ amount: String(tp.amount_minor), currency: tp.currency, destination: pa.stripe_account_id, transfer_group: 'tpayout_' + tp.id, 'metadata[teacher_payout]': tp.id }) }).catch(() => null);
+    body: new URLSearchParams({ amount: String(tp.amount_minor), currency: tp.currency, destination: pa.stripe_account_id, transfer_group: 'tpayout_' + tp.id, description: label, 'metadata[teacher_payout]': tp.id, 'metadata[teacher]': who.display_name || '', 'metadata[username]': '@' + (who.username || ''), 'metadata[lessons]': String(sales.length), 'metadata[period]': range, 'metadata[talkamigo_user]': uid }) }).catch(() => null);
   const tr = r ? await r.json().catch(() => null) : null;
   const now = new Date().toISOString();
   if (r && r.ok && tr?.id) {
     await db('/rest/v1/teacher_payouts?id=eq.' + tp.id, { method: 'PATCH', body: JSON.stringify({ status: 'sent', stripe_transfer_id: tr.id, updated_at: now }) }).catch((e) => console.error('tpayout saved?', tp.id, (e as Error).message));
-    return { ok: true, amount_minor: tp.amount_minor, currency: tp.currency, transfer: tr.id };
+    return { ok: true, amount_minor: tp.amount_minor, currency: tp.currency, transfer: tr.id, label };
   }
   if (r && r.status >= 400 && r.status < 500) {
     await db('/rest/v1/teacher_payouts?id=eq.' + tp.id, { method: 'PATCH', body: JSON.stringify({ status: 'failed', failure: String(tr?.error?.message || r.status).slice(0, 200), updated_at: now }) });
