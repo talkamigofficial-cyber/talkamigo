@@ -166,3 +166,8 @@ Date · decision · why. Newest at the bottom.
 - Built the server side of teacher/creator payouts (ledger, payout accounts, cash-outs, Stripe Express onboarding, transfers with idempotency, verified webhook) — see docs/features/payouts-stripe.md. All cash-outs go to the team's review first (auto-approve threshold 0 in app_config).
 - The Supabase functions need their own Stripe key: founder adds STRIPE_SECRET_KEY (a new sandbox key, never pasted in chat) to Supabase → Edge Functions → Secrets.
 - 30 Nov: "Couldn't open Stripe" on the founder's iPhone — cause: the server's own role had no access to our tables (project created with automatic API grants off). Fixed with explicit grants for service_role (migration 0006); also fixed the reminder job, which had the same problem. Stripe v2 body fixed. Tested end to end as the founder's account: onboarding link returned, status works, cash-out correctly refused until the payout account is ready.
+
+## 30 Nov 2026 — Gender at sign-up, gender + age pill
+- Founder: gender is asked at sign-up, required, Woman / Man / Non-binary (no "prefer not to say"); fixed after sign-up (support only, enforced by the server guard — country is fixed too). Display names stay free (founder: give people leeway; Stripe collects legal names for payouts).
+- Shown as a pill next to the name (line icon + age; pink / blue / violet), on Me, profiles, Connect rows and room person cards. If "Show my age" is off, only the icon shows.
+- Server: complete_signup now requires p_gender; 33/33 security tests pass.

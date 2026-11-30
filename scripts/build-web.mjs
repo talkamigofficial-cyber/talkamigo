@@ -1477,6 +1477,49 @@ change("stripe: translations", "Add a short bio|", [
   "Stripe is checking your details|Stripe vérifie tes informations|Stripe está revisando tus datos|O Stripe está verificando seus dados|Stripe prüft deine Angaben|Stripe sta controllando i tuoi dati|Stripeが情報を確認中です|يراجع Stripe بياناتك",
   ].join("\n") + "\nAdd a short bio|");
 
+// ── Gender (founder, 30 Nov): required at sign-up (Woman / Man / Non-binary), fixed afterwards, shown as a pill with the age ──
+change("gender: sign-up choice under the birthday", "${bd?esc(bdFmt(bd)):'<span>Choose your birthday</span>'}${ic('chev')}</button>`}</div>`; ok=!obWhy(); }",
+  "${bd?esc(bdFmt(bd)):'<span>Choose your birthday</span>'}${ic('chev')}</button>`}</div>\n    <div class=\"field\"><span class=\"flab\"><span>I am</span><i class=\"req\">Required</i></span><div class=\"gpick\">${[['Woman','w'],['Man','m'],['Non-binary','n']].map(([g,k])=>`<button type=\"button\" class=\"${me.gender===g?'on':''}\" data-a=\"ob-gender\" data-v=\"${g}\">${gIcon(k,20)}<span>${g}</span></button>`).join('')}</div><span class=\"fhint\">Shown on your profile with your age. You can hide your age in Settings → Privacy.</span></div>`; ok=!obWhy(); }");
+change("gender: reason line", "if(!UI.obBday) return 'Choose your birthday';", "if(!UI.obBday) return 'Choose your birthday'; if(!['Woman','Man','Non-binary'].includes(me.gender)) return 'Choose Woman, Man or Non-binary';");
+change("gender: pick action", "case 'realphoto':", "case 'ob-gender': S.me.gender=v; save(); render(); break;\n    case 'realphoto':");
+change("gender: helpers", "function authDone(){",
+`function gIcon(k,s){ const c='currentColor', st='fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
+  const p=k==='w'?'<circle cx="12" cy="9" r="5"/><path d="M12 14v8M9 19h6"/>':k==='m'?'<circle cx="10" cy="14" r="5"/><path d="M14 10l6-6M15 4h5v5"/>':'<circle cx="12" cy="12" r="4.5"/><path d="M12 7.5V2M9.5 4h5M12 16.5V22M9.5 20h5"/>';
+  return '<svg class="gico" viewBox="0 0 24 24" style="width:'+s+'px;height:'+s+'px;color:'+c+'" '+st+' aria-hidden="true">'+p+'</svg>'; }
+const GKEY={Woman:'w',Man:'m','Non-binary':'n'};
+function gPill(gender,age,small){ const k=GKEY[gender]; if(!k&&!age) return ''; return '<span class="gpill '+(k||'x')+(small?' sm':'')+'" aria-label="'+esc(TX(gender||''))+(age?' '+age:'')+'">'+(k?gIcon(k,small?11:13):'')+(age?'<b>'+age+'</b>':'')+'</span>'; }
+function authDone(){`);
+// pill: own Me card (replaces ", 27"), other people's profiles, Connect rows, room person card
+change("gender: Me card pill", "${esc(me.name)}${S.prefs.showAge?'<span style=\"font-weight:600;color:var(--muted)\">, '+ageOf()+'</span>':''}</b>",
+  "${esc(me.name)}</b>${gPill(me.gender,S.prefs.showAge!==false?ageOf():null)}");
+change("gender: profile pill", "<b style=\"font-size:16px\">${p.name}, ${p.age}</b>", "<b style=\"font-size:16px\">${p.name}</b>${gPill(p.gender,p.age)}");
+change("gender: Connect row pill", "<b class=\"pname\">${p.name}", "<b class=\"pname\">${p.name}${gPill(p.gender,p.age,1)}");
+change("gender: room card pill", "<b class=\"rpn\">${p.name}", "<b class=\"rpn\">${p.name}${gPill(p.gender,p.age,1)}");
+// fixed after sign-up: Edit profile shows it, no picker
+change("gender: fixed in Edit profile", "row('Gender',me.gender,'sheet','ed:gender','Add (used for search filters)')",
+  "`<div class=\"erow\"><span style=\"flex:1\"><small>Gender</small><span>${me.gender?TX(me.gender):'—'}</span></span><span class=\"muted\" style=\"font-size:12px\">Set at sign-up</span></div>`");
+// the server gets it at sign-up; afterwards it's never sent (fixed)
+change("gender: sent at sign-up", "p_city:S.me.city||null,p_show_city:S.prefs.showCity!==false}", "p_city:S.me.city||null,p_show_city:S.prefs.showCity!==false,p_gender:GENDER_MAP[S.me.gender]}");
+change("gender: not part of later profile saves", "interests:(m.interests||[]).slice(0,60), gender:GENDER_MAP[m.gender]||null,", "interests:(m.interests||[]).slice(0,60),");
+change("gender: new accounts start without one", "S.me.natives=[]; S.me.langs=[]; S.me.levels={};", "S.me.natives=[]; S.me.langs=[]; S.me.levels={}; S.me.gender='';");
+change("gender: CSS", "</style>", `.gpick{display:flex;gap:8px;margin-top:6px}
+.gpick button{flex:1;min-height:58px;border-radius:16px;border:0;background:rgba(255,255,255,.16);color:#fff;font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.gpick button .gico{color:#fff!important}.gpick button.on{background:#fff!important;color:#C20E1B!important}.gpick button.on span{color:#C20E1B!important}.gpick button span{color:inherit}.gpick button.on .gico{color:#C20E1B!important}
+.gpill{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 8px;border-radius:12px;font-weight:800;font-size:13.5px;vertical-align:middle;margin-inline-start:6px;flex-shrink:0}
+.gpill.sm{height:19px;padding:0 6px;font-size:11.5px;border-radius:10px;gap:2px}
+.gpill b{font-weight:800}.gpill.w{background:rgba(255,92,138,.16);color:#F04F86}.gpill.m{background:rgba(79,139,255,.16);color:#4A86F7}.gpill.n{background:rgba(167,121,255,.18);color:#9B6BF5}.gpill.x{background:var(--chip);color:var(--muted)}
+</style>`);
+change("gender: translations", "Add a short bio|", [
+  "I am|Je suis|Soy|Eu sou|Ich bin|Sono|私は|أنا",
+  "Woman|Femme|Mujer|Mulher|Frau|Donna|女性|امرأة",
+  "Man|Homme|Hombre|Homem|Mann|Uomo|男性|رجل",
+  "Non-binary|Non-binaire|No binario|Não binário|Nicht-binär|Non binario|ノンバイナリー|غير ثنائي",
+  "Choose Woman, Man or Non-binary|Choisis Femme, Homme ou Non-binaire|Elige Mujer, Hombre o No binario|Escolha Mulher, Homem ou Não binário|Wähle Frau, Mann oder Nicht-binär|Scegli Donna, Uomo o Non binario|女性・男性・ノンバイナリーから選んでね|اختر امرأة أو رجل أو غير ثنائي",
+  "Shown on your profile with your age. You can hide your age in Settings → Privacy.|Affiché sur ton profil avec ton âge. Tu peux masquer ton âge dans Réglages → Confidentialité.|Se muestra en tu perfil con tu edad. Puedes ocultar tu edad en Ajustes → Privacidad.|Aparece no seu perfil com sua idade. Você pode ocultar a idade em Ajustes → Privacidade.|Wird mit deinem Alter auf deinem Profil gezeigt. Dein Alter kannst du unter Einstellungen → Privatsphäre ausblenden.|Mostrato sul profilo con la tua età. Puoi nascondere l’età in Impostazioni → Privacy.|年齢と一緒にプロフィールに表示されます。年齢は設定 → プライバシーで非表示にできます。|يظهر في ملفك مع عمرك. يمكنك إخفاء عمرك من الإعدادات ← الخصوصية.",
+  "Set at sign-up|Choisi à l’inscription|Elegido al registrarte|Definido no cadastro|Bei der Registrierung festgelegt|Scelto all’iscrizione|登録時に設定|حُدد عند التسجيل",
+  ].join("\n") + "\nAdd a short bio|");
+
+change("gender: sample people all have one", "function authDone(){", "try{ Object.entries({elodie:'Woman',pablo:'Man',lea:'Woman',diego:'Man',carmen:'Woman',noah:'Man',ines:'Woman',mateo:'Man',emma:'Woman',sofia:'Woman',hugo:'Man',olivia:'Woman',pierre:'Man',valentina:'Woman',james:'Man',chloe:'Non-binary',diegoR:'Man'}).forEach(([k,g])=>{ if(P[k]&&!P[k].gender) P[k].gender=g; }); }catch(e){}\nfunction authDone(){");
 const FIT_JS = `<script>
 /* [app] make header rows fit the screen (.top = page headers, .sheethead = pop-up titles) */
 (function(){
