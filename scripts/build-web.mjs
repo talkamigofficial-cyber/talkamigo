@@ -1682,6 +1682,18 @@ change("photo view: translations", "Add a short bio|", [
   "Profile photo changed|Photo de profil changée|Foto de perfil cambiada|Foto de perfil alterada|Profilfoto geändert|Foto profilo cambiata|プロフィール写真を変更しました|تم تغيير صورة الملف الشخصي",
   ].join("\n") + "\nAdd a short bio|");
 
+// ===== Their local time in chats, from the time zone on their phone (30 Nov 2026) =====
+change("tz: phone time zone wins", "function localTime(p){ const tz=TZ_CITY[p.city]||TZ_CC[p.cc]; if(!tz) return '';",
+  "function tzOf(p){ return (p&&p.tz)||TZ_CITY[p.city]||TZ_CC[p.cc]||''; }\nfunction myTz(){ try{ return Intl.DateTimeFormat().resolvedOptions().timeZone||''; }catch(e){ return ''; } }\n// short version for the chat header: 08:19 (−6 h)\nfunction chatTime(p){ const tz=tzOf(p); if(!tz) return ''; try{ const now=new Date(), t=now.toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit',timeZone:tz}); const off=z=>new Date(now.toLocaleString('en-US',{timeZone:z})).getTime(); const h=Math.round((off(tz)-off(myTz()))/36e5);\n  return `<span class=\"ctime\" aria-label=\"${TX('Local time')} ${t}\">${ic('clock')}${t}${h?` <small>(${h>0?'+':'−'}${Math.abs(h)} h)</small>`:''}</span>`; }catch(e){ return ''; } }\nfunction localTime(p){ const tz=tzOf(p); if(!tz) return '';");
+change("tz: chat header shows their time", "${(UI.typing||{})[id]?'typing…':(p.online?'Online now':'Active today')+' · '+p.city}</span>",
+  "${(UI.typing||{})[id]?'typing…':(p.online||!chatTime(p)?(p.online?'Online now':'Active today'):'')}${(UI.typing||{})[id]?'':chatTime(p)}</span>");
+change("tz: send my phone's time zone with the profile", "avatar_url:/^https:/.test(m.photo||'')?m.photo:null}; }", "avatar_url:/^https:/.test(m.photo||'')?m.photo:null, time_zone:myTz()||null}; }");
+change("tz: CSS", "</style>", `.ctime:first-child{margin-left:0!important}
+.ctime{display:inline-flex;align-items:center;gap:3px;margin-left:6px;color:var(--muted);font-weight:600}
+.ctime svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2}
+.ctime small{font-size:.9em;opacity:.8}
+</style>`);
+
 const FIT_JS = `<script>
 /* [app] make header rows fit the screen (.top = page headers, .sheethead = pop-up titles) */
 (function(){

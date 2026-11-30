@@ -177,3 +177,8 @@ Date · decision · why. Newest at the bottom.
 - Picking or taking a photo opens a crop screen like HelloTalk's, in our red: dashed circle, drag to move, pinch or slider to zoom, rotate, Cancel / Use photo. Only the part in the circle is uploaded (640 px).
 - Other people's photos open full screen too (Share + their intro video).
 - Me has a "See my profile as others see it" button → preview with a Close preview bar, your local time and an "In a room now · Join" card while you host a room or live.
+
+## 30 Nov 2026 — Their local time in chats
+- The chat header shows the other person's local time with the difference from yours, e.g. "23:21 (+9 h)", under "Online now" (or alone when they're offline, so it fits small phones).
+- It comes from the time zone set on their phone: each account saves its phone's time zone (`profiles.time_zone`, new column) every time the profile syncs, so it follows them when they travel. Sample people use their city/country.
+- Real chats (roadmap step 3) will read `time_zone` from the other person's profile.
