@@ -75,6 +75,12 @@ Deno.serve(async (req) => {
   if (!STRIPE) return json({ error: 'not_configured' }, 503);
   // daily automatic run (scheduler, with the cron secret): pay every teacher whose money is ready
   if (req.headers.get('x-cron-secret') && req.headers.get('x-cron-secret') === env('CRON_SECRET')) {
+    const cb = await req.clone().json().catch(() => ({}));
+    if (cb.action === 'diag') {   // server-only check: TalkAmigo's Stripe balance by currency (no personal data)
+      const bal = await stripe('/balance', {}, 'GET'); const acc = await stripe('/account', {}, 'GET');
+      const fx = await stripe('/exchange_rates/' + acc.default_currency, {}, 'GET').catch((e) => ({ error: (e as Error).message }));
+      return json({ country: acc.country, default_currency: acc.default_currency, available: bal.available, pending: bal.pending, gbp: fx.rates?.gbp, fx_error: fx.error });
+    }
     const ids: string[] = await db('/rest/v1/rpc/teachers_to_pay', { method: 'POST', body: '{}' });
     const out = []; for (const id of ids || []) out.push(await payTeacher(id).catch((e) => ({ error: (e as Error).message })));
     return json({ teachers: (ids || []).length, results: out });

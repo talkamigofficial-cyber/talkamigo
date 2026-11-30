@@ -196,3 +196,7 @@ Date · decision · why. Newest at the bottom.
 ## 30 Nov 2026 — Teacher share and fake-money tests
 - Founder chose: teacher gets **70% of what's left** after Apple/Google's fee and VAT (≈ €0.49 of each €0.99 lesson). Changeable in `app_config`.
 - Founder chose to test with fake money first using buttons on their own teacher account (Wallet → Lesson earnings → test tools), before the Apple Developer account exists.
+
+## 30 Nov 2026 — Teacher earnings and cash-outs in euros
+- TalkAmigo's Stripe account is French and holds euros; Stripe can't send pounds from a euro balance (first fake-money test failed with "insufficient funds" while €225 was available).
+- Founder chose: **every teacher earns in euros**; transfers and Diamond cash-outs are sent in euros and Stripe converts to the teacher's bank currency when paying out. UK/Swiss teachers see a note about it. `app_config.earnings_currency` = "eur".
