@@ -3,6 +3,7 @@
 //   {action:"onboard"}            → creates their Stripe Express account if needed, returns Stripe's hosted page URL
 //   {action:"status"}             → refreshes and returns their payout account status
 //   {action:"cashout", diamonds}  → checks every rule, locks the Diamonds, files the cash-out for the team's review
+//   {action:"dashboard"}          → one-time link to the teacher's own Stripe page (Express dashboard)
 //   {action:"teacher_payout"}     → the teacher's ready earnings → their Stripe account (also runs daily by itself)
 //   {action:"test_topup", currency} → TEST KEY ONLY: adds 50 of fake money to TalkAmigo's Stripe balance
 //   {action:"schedule", interval, anchor} → daily / weekly (monday…friday) / monthly (1–31): when Stripe pays their bank
@@ -39,6 +40,32 @@ const v2Status = async (id: string) => {
 const DESC = 'I teach languages and host conversation rooms on TalkAmigo, a language-exchange app. Learners book my lessons and send gifts inside the app, and TalkAmigo pays my earnings out to me.';
 const CUR: Record<string, string> = { GB: 'gbp', CH: 'chf' };
 
+
+// read something on a teacher's own Stripe account
+const stripeAs = async (path: string, account: string) => {
+  const r = await fetch('https://api.stripe.com/v1' + path, { headers: { Authorization: 'Bearer ' + STRIPE, 'Stripe-Account': account } });
+  const j = await r.json(); if (!r.ok) throw new Error('stripe: ' + (j.error?.message || r.status)); return j;
+};
+// everything the Wallet shows: what Stripe still needs, money in their Stripe account, their payday, last bank payments
+async function fullStatus(id: string) {
+  const [a, bal, pos] = await Promise.all([stripe('/accounts/' + id, {}, 'GET'), stripeAs('/balance', id).catch(() => null), stripeAs('/payouts?limit=5', id).catch(() => null)]);
+  const cur = a.default_currency || 'eur';
+  const sum = (arr?: { amount: number; currency: string }[]) => (arr || []).filter((x) => x.currency === cur).reduce((t, x) => t + x.amount, 0);
+  const rq = a.requirements || {}, due = [...(rq.past_due || []), ...(rq.currently_due || [])], fr = a.future_requirements || {};
+  const soon = (fr.currently_due || []).length > 0 || (fr.past_due || []).length > 0;
+  const sch = a.settings?.payouts?.schedule || {};
+  return {
+    currency: cur,
+    in_stripe: bal ? sum(bal.available) + sum(bal.pending) : null,
+    schedule: { interval: sch.interval || 'daily', weekly_anchor: sch.weekly_anchor || null, monthly_anchor: sch.monthly_anchor || null },
+    needs_info: due.length > 0 || !!rq.disabled_reason,
+    past_due: (rq.past_due || []).length > 0,
+    deadline: rq.current_deadline || fr.current_deadline || null,
+    needs_info_soon: soon,
+    paused: !a.payouts_enabled,
+    bank_payouts: (pos?.data || []).map((p: { amount: number; currency: string; status: string; arrival_date: number }) => ({ amount: p.amount, currency: p.currency, status: p.status, arrival: p.arrival_date })),
+  };
+}
 
 // pay one teacher everything that's ready: lock + take (SQL), then a Stripe transfer. Same safety rules as cash-outs.
 async function payTeacher(uid: string) {
@@ -86,8 +113,9 @@ Deno.serve(async (req) => {
     const cb = await req.clone().json().catch(() => ({}));
     if (cb.action === 'diag') {   // server-only check: TalkAmigo's Stripe balance by currency (no personal data)
       const bal = await stripe('/balance', {}, 'GET'); const acc = await stripe('/account', {}, 'GET');
-      const fx = await stripe('/exchange_rates/' + acc.default_currency, {}, 'GET').catch((e) => ({ error: (e as Error).message }));
-      return json({ country: acc.country, default_currency: acc.default_currency, available: bal.available, pending: bal.pending, gbp: fx.rates?.gbp, fx_error: fx.error });
+      const one = cb.account ? await fullStatus(String(cb.account)).catch((e) => ({ error: (e as Error).message })) : null;
+      const link = cb.account && cb.link ? await stripe('/accounts/' + cb.account + '/login_links', {}).then((l) => !!l.url).catch((e) => (e as Error).message) : null;
+      return json({ country: acc.country, default_currency: acc.default_currency, available: bal.available, account: one, login_link_ok: link });
     }
     const ids: string[] = await db('/rest/v1/rpc/teachers_to_pay', { method: 'POST', body: '{}' });
     const out = []; for (const id of ids || []) out.push(await payTeacher(id).catch((e) => ({ error: (e as Error).message })));
@@ -117,7 +145,7 @@ Deno.serve(async (req) => {
             individual: { ...(user.email ? { email: user.email } : {}), ...(y ? { date_of_birth: { day: d, month: m, year: y } } : {}) } },
           configuration: { recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } } },
           defaults: { responsibilities: { fees_collector: 'application', losses_collector: 'application' }, profile: { product_description: DESC } }, metadata: { talkamigo_user: uid } }, 'POST', 'acct-v2c-' + uid);
-        await stripe('/accounts/' + a.id, { 'business_profile[mcc]': '8299', 'business_profile[name]': prof.display_name || '' }).catch(() => {});
+        await stripe('/accounts/' + a.id, { 'business_profile[mcc]': '8299', 'business_profile[name]': prof.display_name || '', 'settings[payouts][schedule][interval]': 'daily', 'settings[payouts][schedule][delay_days]': 'minimum' }).catch(() => {});
         acct = (await db('/rest/v1/payout_accounts', { method: 'POST', body: JSON.stringify({ user_id: uid, stripe_account_id: a.id, country: prof.country_code }) }))[0];
       }
       const appBack = typeof body.back === 'string' && /^(exps?|talkamigo):\/\//.test(body.back) ? body.back : '';
@@ -130,7 +158,8 @@ Deno.serve(async (req) => {
       if (!acct) return json({ account: null });
       const st = await v2Status(acct.stripe_account_id);
       acct = (await db('/rest/v1/payout_accounts?user_id=eq.' + uid, { method: 'PATCH', body: JSON.stringify({ ...st, updated_at: new Date().toISOString() }) }))[0];
-      return json({ account: { payouts_enabled: acct.payouts_enabled, details_submitted: acct.details_submitted, country: acct.country, payout_interval: acct.payout_interval, payout_anchor: acct.payout_anchor } });
+      const full = await fullStatus(acct.stripe_account_id).catch((e) => ({ error: (e as Error).message }));
+      return json({ account: { payouts_enabled: acct.payouts_enabled, details_submitted: acct.details_submitted, country: acct.country, ...full } });
     }
 
     if (body.action === 'cashout') {
@@ -144,6 +173,13 @@ Deno.serve(async (req) => {
         if (m) return json({ error: m }, 400);
         throw e;
       }
+    }
+
+    if (body.action === 'dashboard') {
+      // "Open my Stripe": a one-time link to their own Stripe page (payouts, bank details, payday, tax documents)
+      if (!acct) return json({ error: 'payout_account_not_ready' }, 400);
+      const l = await stripe('/accounts/' + acct.stripe_account_id + '/login_links', {});
+      return json({ url: l.url });
     }
 
     if (body.action === 'teacher_payout') {

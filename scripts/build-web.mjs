@@ -1773,7 +1773,7 @@ change("audit: profile time offset text", "${h?` <small>${h>0?'+':'−'}${Math.a
 
 // ── Teachers choose when Stripe pays their bank: every day / every week / every month ──
 change("payout schedule: wallet row", "<span>${S.payout&&S.payout.payouts_enabled?'Payout account ready · Manage':S.payout&&S.payout.details_submitted?'Stripe is checking your details':'Set up payouts with Stripe'}</span></button>`:''}",
-  "<span>${S.payout&&S.payout.payouts_enabled?'Payout account ready · Manage':S.payout&&S.payout.details_submitted?'Stripe is checking your details':'Set up payouts with Stripe'}</span></button>${S.payout&&S.payout.payouts_enabled&&isTeach()?`<button class=\"btn small glass\" data-a=\"sheet\" data-v=\"paysched\">${ic('cal','style=\"width:16px;height:16px\"')} <span>Payout schedule</span> <span class=\"muted\" style=\"font-weight:600\">· ${esc(schedText())}</span></button>`:''}`:''}");
+  "<span>${S.payout&&S.payout.payouts_enabled?'Payout account ready · Manage':S.payout&&S.payout.details_submitted?'Stripe is checking your details':'Set up payouts with Stripe'}</span></button>${S.payout&&S.payout.details_submitted?`<button class=\"btn small glass\" data-a=\"stripe-dash\" ${UI.dashBusy?'disabled':''}>${UI.dashBusy?'<span class=\"spin\"></span>':ic('globe','style=\"width:16px;height:16px\"')} <span>Open my Stripe</span> <span class=\"muted\" style=\"font-weight:600\">· ${TX('payday, bank, documents')}</span></button>`:''}`:''}");
 change("payout schedule: sheet", "if(sh.t==='photopick') inner=`", "if(sh.t==='paysched'){ const P0=S.payout||{}, ps=UI.ps||(UI.ps={iv:P0.payout_interval||'weekly',an:P0.payout_anchor||(P0.payout_interval==='monthly'?'1':'friday')}); const wd=['monday','tuesday','wednesday','thursday','friday'], dn=(d)=>new Date(2024,0,d==='monday'?1:d==='tuesday'?2:d==='wednesday'?3:d==='thursday'?4:5).toLocaleDateString(LOC(),{weekday:'long'});\n    const opt=(k,l,sub)=>`<button class=\"psopt ${ps.iv===k?'on':''}\" data-a=\"ps-iv\" data-v=\"${k}\"><span class=\"psr\"></span><span style=\"flex:1;text-align:left\"><b>${l}</b><small>${sub}</small></span></button>`;\n    inner=`<div class=\"sheethead\"><h3>Payout schedule</h3><button class=\"ibtn\" data-a=\"close\" aria-label=\"Close\">${ic('close')}</button></div><span class=\"muted\" style=\"font-size:13.5px\">When Stripe sends your earnings to your bank. Money arrives 1–3 working days later.</span>`\n      +opt('daily','Every day','As soon as money is available')+opt('weekly','Every week','On the day you choose')+(ps.iv==='weekly'?`<div class=\"pschips\">${wd.map(d=>`<button class=\"chip ${ps.an===d?'on':''}\" data-a=\"ps-an\" data-v=\"${d}\">${esc(dn(d))}</button>`).join('')}</div>`:'')\n      +opt('monthly','Every month','On the day you choose')+(ps.iv==='monthly'?`<div class=\"pschips\">${['1','15','31'].map(d=>`<button class=\"chip ${String(ps.an)===d?'on':''}\" data-a=\"ps-an\" data-v=\"${d}\">${d==='31'?'Last day':d==='1'?'1st':'15th'}</button>`).join('')}</div>`:'')\n      +`<button class=\"btn block\" data-a=\"ps-save\" ${UI.psBusy?'disabled':''}>${UI.psBusy?'<span class=\"spin\"></span>':'Save'}</button>`; }\n  if(sh.t==='photopick') inner=`");
 change("payout schedule: actions", "case 'realphoto':", `case 'ps-iv': UI.ps=UI.ps||{}; UI.ps.iv=v; UI.ps.an=v==='weekly'?'friday':v==='monthly'?'1':null; render(); break;
     case 'ps-an': UI.ps=UI.ps||{}; UI.ps.an=v; render(); break;
@@ -1869,6 +1869,91 @@ change("earnings: translations", "Add a short bio|", [
   "A payout is already on its way|Un versement est déjà en route|Ya hay un pago en camino|Um pagamento já está a caminho|Eine Auszahlung ist schon unterwegs|Un pagamento è già in arrivo|すでに送金処理中です|هناك دفعة في الطريق بالفعل",
   "Test payments are switched off|Les paiements test sont désactivés|Los pagos de prueba están desactivados|Os pagamentos de teste estão desativados|Testzahlungen sind ausgeschaltet|I pagamenti di prova sono disattivati|テスト決済はオフです|مدفوعات التجربة متوقفة",
   "That’s enough test sales for this hour|Assez de ventes test pour cette heure|Suficientes ventas de prueba por esta hora|Chega de vendas de teste por esta hora|Genug Testverkäufe für diese Stunde|Basta vendite di prova per quest’ora|この1時間のテスト販売は上限です|يكفي هذا من مبيعات التجربة لهذه الساعة",
+  ].join("\n") + "\nAdd a short bio|");
+
+// ===== Lesson earnings: the whole journey to the bank (founder picked the mock-up, 30 Nov 2026) =====
+// Daily payouts by default; teachers change their payday themselves on Stripe ("Open my Stripe").
+// When Stripe needs details to confirm it's them, the Wallet says so and opens the right Stripe page.
+change("journey: replace the earnings card", "function earnCard(){", `function payStatusLoad(force){ if(!S.sbUid||!S.payout||typeof payoutsCall!=='function') return; if(!force&&UI.psAt&&Date.now()-UI.psAt<30000) return; UI.psAt=Date.now();
+  payoutsCall('status').then(j=>{ if(j.account){ S.payout=Object.assign(S.payout||{},j.account); save(); render(); } }).catch(()=>{}); }
+function stripeNeeds(){ const p=S.payout||{}; if(!p.details_submitted&&!p.payouts_enabled) return null; if(p.needs_info||p.paused) return 'now'; if(p.needs_info_soon) return 'soon'; return null; }
+function needsCard(){ const n=stripeNeeds(); if(!n) return ''; const d=S.payout.deadline?new Date(S.payout.deadline*1000).toLocaleDateString(LOC(),{day:'numeric',month:'short'}).replace(/\\.$/,''):'';
+  return \`<div class="needs \${n}"><b>\${TX(n==='now'?'Stripe needs a few details to keep paying you':'Stripe will soon need a few details')}</b><span>\${TX('Sometimes Stripe asks for information, like a photo of your ID, to make sure it’s really you. It only takes a minute.')}\${d?' '+TX('Before')+' '+esc(d)+'.':''}</span><button class="btn small" data-a="payout-setup" \${UI.payBusy?'disabled':''}>\${UI.payBusy?'<span class="spin"></span>':''}<span>Update my details on Stripe</span></button></div>\`; }
+function earnCard(){ if(!S.sbUid) return ''; earnLoad(); payStatusLoad(); const E=UI.earn; if(!E) return '<div class="earn"><span class="spin"></span></div>';
+  const c=E.currency, P0=S.payout||{}, ready=P0.payouts_enabled, b=UI.earnBusy, min=E.min||1, sc=P0.currency||c;
+  const bank=(P0.bank_payouts||[]), going=bank.find(x=>x.status==='in_transit'||x.status==='pending'), last=bank.find(x=>x.status==='paid');
+  const dd=(t)=>new Date(t*1000).toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'});
+  const step=(on,cls,label,val,extra)=>\`<div class="jst"><div class="jrail"><span class="jdot \${cls}">\${cls==='done'?ic('check'):cls==='now'?'<i></i>':''}</span>\${on?'<span class="jln"></span>':''}</div><div class="jtx"><small>\${TX(label)}</small><b>\${val}</b>\${extra?\` <span>\${extra}</span>\`:''}</div></div>\`;
+  const inS=P0.in_stripe;
+  const s1=step(1,E.available>0?'now':'off','Earned, not sent yet',earnMoney(E.available,c),E.available>0&&E.sold?'':'');
+  const s2=step(1,inS>0?'done':'off','In your Stripe account',inS==null?'—':earnMoney(inS,sc),'');
+  const s3=going?step(0,'now','On its way to your bank',earnMoney(going.amount,going.currency),TX('arrives')+' '+esc(dd(going.arrival))):last&&!(inS>0)?step(0,'done','Paid to your bank',earnMoney(last.amount,last.currency),esc(dd(last.arrival))):step(0,'off','Next payment to your bank',esc(schedText()),'');
+  const hist=bank.slice(0,4).map(x=>\`<div class="jh"><span>\${new Date(x.arrival*1000).toLocaleDateString(LOC(),{day:'numeric',month:'short'})}</span><span style="flex:1">\${earnMoney(x.amount,x.currency)} \${TX('to your bank')}</span><i class="\${x.status==='paid'?'ok':x.status==='failed'||x.status==='canceled'?'bad':'wait'}">\${TX(x.status==='paid'?'Paid ✓':x.status==='failed'||x.status==='canceled'?'Failed':'On the way')}</i></div>\`).join('')
+    +(E.payouts||[]).filter(p=>p.status==='sent').slice(0,2).map(p=>\`<div class="jh"><span>\${new Date(p.at).toLocaleDateString(LOC(),{day:'numeric',month:'short'})}</span><span style="flex:1">\${earnMoney(p.amount,p.currency)} \${TX('to your Stripe account')}</span><i class="wait">\${TX('At Stripe')}</i></div>\`).join('');
+  return \`\${needsCard()}<div class="earn"><div class="earnh"><b>Lesson earnings</b>\${E.test?'<span class="earnt">TEST · fake money</span>':''}</div>
+    <div class="journey">\${s1}\${s2}\${s3}</div>
+    \${ready?\`<button class="btn block" data-a="earn-pay" \${b||E.available<min?'disabled':''}>\${b==='pay'?'<span class="spin"></span>':''}<span>\${E.available>=min?TX('Send')+' '+earnMoney(E.available,c)+' '+TX('to Stripe now'):TX('Nothing to send right now')}</span></button>\`:P0.details_submitted?'':\`<span class="muted" style="font-size:12.5px">Set up payouts with Stripe below to receive your earnings.</span>\`}
+    <span class="muted" style="font-size:12px;line-height:1.45">\${TX('Earnings go to Stripe automatically every day. Stripe pays your bank on your payday. You can change your payday on Stripe.')}\${sc!=='eur'&&c==='eur'?' '+TX('Your bank receives')+' '+esc(sc.toUpperCase())+'.':''}</span>
+    \${hist?\`<div class="jhist">\${hist}</div>\`:''}
+    \${E.test?\`<div class="earntest"><span>Test tools (only while payments are in test mode)</span><button class="btn small glass" data-a="earn-sim" \${b?'disabled':''}>\${b==='sim'?'<span class="spin"></span>':''}<span>Simulate a student buying my lesson</span></button><button class="btn small glass" data-a="earn-topup" \${b?'disabled':''}>\${b==='top'?'<span class="spin"></span>':''}<span>Add test money to TalkAmigo’s Stripe</span></button></div>\`:''}
+  </div>\`; }
+function earnCard_old(){`);
+// the payday text now comes from Stripe (what the teacher chose there)
+change("journey: payday from Stripe", "function schedText(){ const p=S.payout||{}, iv=p.payout_interval||'weekly', an=p.payout_anchor;",
+  "function schedText(){ const p=S.payout||{}, sc=p.schedule||{}, iv=sc.interval||p.payout_interval||'daily', an=sc.interval==='monthly'?String(sc.monthly_anchor||''):sc.interval==='weekly'?(sc.weekly_anchor||'friday'):p.payout_anchor; if(iv==='manual') return TX('When you ask on Stripe');");
+change("journey: send refreshes the Stripe numbers", "payoutsCall('teacher_payout').then(j=>{ UI.earnBusy=null; earnLoad(true);", "payoutsCall('teacher_payout').then(j=>{ UI.earnBusy=null; earnLoad(true); setTimeout(()=>payStatusLoad(true),1500);");
+// Open my Stripe = their own Stripe page (one-time secure link)
+change("journey: open my Stripe", "case 'realphoto':", `case 'stripe-dash': { if(UI.dashBusy) break; UI.dashBusy=true; render(); payoutsCall('dashboard').then(j=>{ UI.dashBusy=false; render(); if(window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({type:'browser',url:j.url})); else window.open(j.url,'_blank'); }).catch(e=>{ UI.dashBusy=false; render(); toast(earnErr(e),5000); }); break; }
+    case 'realphoto':`);
+// coming back from Stripe refreshes everything
+change("journey: back from Stripe refreshes", "window.sbBrowserClosed=async function(){ if(!UI.payBusy) return;", "window.sbBrowserClosed=async function(){ UI.psAt=0; payStatusLoad(true); if(!UI.payBusy) return;");
+// once per app start: tell teachers if Stripe needs something
+change("journey: reminder when Stripe needs details", "function sbFinish(){", "function stripeNudge(){ if(stripeNudge.done||!S.sbUid||!S.payout||!S.onboarded) return; stripeNudge.done=true; setTimeout(()=>{ payStatusLoad(true); setTimeout(()=>{ const n=stripeNeeds(); if(n==='now') toast(TX('Stripe needs a few details to keep paying you')+' · '+TX('Open your Wallet to update them'),6000); },4000); },3000); }\nsetTimeout(()=>{ try{ stripeNudge(); }catch(e){} },2500);\nfunction sbFinish(){");
+change("journey: CSS", "</style>", `.journey{display:flex;flex-direction:column}
+.jst{display:flex;gap:12px;align-items:stretch}.jrail{display:flex;flex-direction:column;align-items:center;width:22px;flex-shrink:0}
+.jdot{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#fff;flex-shrink:0;box-sizing:border-box}
+.jdot svg{width:13px;height:13px;fill:none;stroke:#fff;stroke-width:3}
+.jdot.now{background:var(--brand)}.jdot i{width:8px;height:8px;border-radius:50%;background:#fff}.jdot.done{background:#16A34A}.jdot.off{border:2px solid var(--line);background:transparent}
+.jln{flex:1;width:2px;background:var(--line);margin:2px 0;min-height:10px}
+.jtx{padding-bottom:12px;flex:1;min-width:0}.jst:last-child .jtx{padding-bottom:0}
+.jtx small{display:block;font-size:12px;color:var(--muted);font-weight:600}.jtx b{font-size:20px;font-variant-numeric:tabular-nums}.jtx span{font-size:13px;color:var(--muted)}
+.jhist{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.jh{display:flex;align-items:center;gap:10px;font-size:13px}.jh>span:first-child{color:var(--muted);width:46px;flex-shrink:0}
+.jh i{font-style:normal;font-size:11px;font-weight:800;border-radius:8px;padding:3px 7px;white-space:nowrap}
+.jh i.ok{background:rgba(22,163,74,.14);color:#15803D}.jh i.wait{background:rgba(224,16,31,.10);color:var(--tint-text)}.jh i.bad{background:rgba(224,16,31,.16);color:#B00C18}
+:root[data-theme="dark"] .jh i.ok{color:#4ADE80}
+.needs{border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;background:#FFF7E6;color:#5C3B00}
+.needs.now{background:#FFEDEE;color:#7A0A12}.needs b{font-size:14.5px}.needs span{font-size:13px;line-height:1.45}
+.needs .btn{align-self:flex-start}
+:root[data-theme="dark"] .needs{background:#2A2110;color:#FFD99A}:root[data-theme="dark"] .needs.now{background:#2A1013;color:#FFB4BA}
+</style>`);
+change("journey: translations", "Add a short bio|", [
+  "Earned, not sent yet|Gagné, pas encore envoyé|Ganado, aún no enviado|Ganho, ainda não enviado|Verdient, noch nicht gesendet|Guadagnato, non ancora inviato|獲得済み・未送金|مكتسب، لم يُرسل بعد",
+  "In your Stripe account|Sur ton compte Stripe|En tu cuenta de Stripe|Na sua conta Stripe|Auf deinem Stripe-Konto|Nel tuo account Stripe|Stripeアカウント内|في حسابك على Stripe",
+  "On its way to your bank|En route vers ta banque|En camino a tu banco|A caminho do seu banco|Unterwegs zu deiner Bank|In arrivo sulla tua banca|銀行へ送金中|في طريقه إلى بنكك",
+  "Paid to your bank|Versé sur ta banque|Pagado a tu banco|Pago no seu banco|An deine Bank ausgezahlt|Pagato sulla tua banca|銀行に支払い済み|دُفع إلى بنكك",
+  "Next payment to your bank|Prochain versement sur ta banque|Próximo pago a tu banco|Próximo pagamento ao seu banco|Nächste Zahlung an deine Bank|Prossimo pagamento alla tua banca|次の銀行への支払い|الدفعة التالية إلى بنكك",
+  "arrives|arrive le|llega el|chega em|kommt am|arriva il|到着予定|يصل",
+  "to your bank|vers ta banque|a tu banco|para seu banco|an deine Bank|alla tua banca|銀行へ|إلى بنكك",
+  "to your Stripe account|vers ton compte Stripe|a tu cuenta de Stripe|para sua conta Stripe|an dein Stripe-Konto|al tuo account Stripe|Stripeアカウントへ|إلى حسابك على Stripe",
+  "Paid ✓|Versé ✓|Pagado ✓|Pago ✓|Ausgezahlt ✓|Pagato ✓|支払い済み ✓|تم الدفع ✓",
+  "Failed|Échec|Falló|Falhou|Fehlgeschlagen|Non riuscito|失敗|فشل",
+  "On the way|En route|En camino|A caminho|Unterwegs|In arrivo|送金中|في الطريق",
+  "At Stripe|Chez Stripe|En Stripe|No Stripe|Bei Stripe|Su Stripe|Stripeにあり|لدى Stripe",
+  "Send|Envoyer|Enviar|Enviar|Sende|Invia|送る：|أرسل",
+  "to Stripe now|sur Stripe maintenant|a Stripe ahora|para o Stripe agora|jetzt an Stripe|a Stripe ora|を今すぐStripeへ|إلى Stripe الآن",
+  "Nothing to send right now|Rien à envoyer pour l’instant|Nada que enviar ahora|Nada para enviar agora|Gerade nichts zu senden|Niente da inviare ora|今は送るものがありません|لا شيء لإرساله الآن",
+  "Earnings go to Stripe automatically every day. Stripe pays your bank on your payday. You can change your payday on Stripe.|Tes gains partent sur Stripe automatiquement chaque jour. Stripe paie ta banque le jour de ton versement. Tu peux changer ce jour sur Stripe.|Tus ganancias van a Stripe automáticamente cada día. Stripe paga a tu banco en tu día de pago. Puedes cambiarlo en Stripe.|Seus ganhos vão para o Stripe automaticamente todos os dias. O Stripe paga seu banco no seu dia de pagamento. Você pode mudar isso no Stripe.|Deine Einnahmen gehen jeden Tag automatisch an Stripe. Stripe zahlt an deinem Zahltag an deine Bank. Den Zahltag kannst du bei Stripe ändern.|I tuoi guadagni vanno su Stripe automaticamente ogni giorno. Stripe paga la tua banca nel tuo giorno di pagamento. Puoi cambiarlo su Stripe.|収益は毎日自動でStripeへ送られます。Stripeが支払日に銀行へ支払います。支払日はStripeで変更できます。|تُرسل أرباحك إلى Stripe تلقائيًا كل يوم. يدفع Stripe إلى بنكك في يوم الدفع. يمكنك تغيير يوم الدفع على Stripe.",
+  "Your bank receives|Ta banque reçoit des|Tu banco recibe|Seu banco recebe|Deine Bank erhält|La tua banca riceve|銀行の受取通貨：|يستلم بنكك",
+  "Open my Stripe|Ouvrir mon Stripe|Abrir mi Stripe|Abrir meu Stripe|Mein Stripe öffnen|Apri il mio Stripe|自分のStripeを開く|افتح Stripe الخاص بي",
+  "payday, bank, documents|jour de versement, banque, documents|día de pago, banco, documentos|dia de pagamento, banco, documentos|Zahltag, Bank, Dokumente|giorno di pagamento, banca, documenti|支払日・銀行・書類|يوم الدفع، البنك، المستندات",
+  "Stripe needs a few details to keep paying you|Stripe a besoin de quelques infos pour continuer à te payer|Stripe necesita unos datos para seguir pagándote|O Stripe precisa de alguns dados para continuar pagando você|Stripe braucht ein paar Angaben, um dich weiter zu bezahlen|Stripe ha bisogno di qualche dato per continuare a pagarti|支払いを続けるためにStripeが情報を必要としています|يحتاج Stripe إلى بعض التفاصيل لمواصلة الدفع لك",
+  "Stripe will soon need a few details|Stripe aura bientôt besoin de quelques infos|Stripe pronto necesitará unos datos|O Stripe em breve vai precisar de alguns dados|Stripe braucht bald ein paar Angaben|Stripe avrà presto bisogno di qualche dato|まもなくStripeが情報を必要とします|سيحتاج Stripe قريبًا إلى بعض التفاصيل",
+  "Sometimes Stripe asks for information, like a photo of your ID, to make sure it’s really you. It only takes a minute.|Parfois Stripe demande des infos, comme une photo de ta pièce d’identité, pour vérifier que c’est bien toi. Ça prend une minute.|A veces Stripe pide información, como una foto de tu documento, para asegurarse de que eres tú. Solo lleva un minuto.|Às vezes o Stripe pede informações, como uma foto do seu documento, para confirmar que é você. Leva só um minuto.|Manchmal fragt Stripe nach Angaben, z. B. einem Foto deines Ausweises, um sicherzugehen, dass du es bist. Das dauert nur eine Minute.|A volte Stripe chiede informazioni, come una foto del documento, per verificare che sia proprio tu. Ci vuole un minuto.|本人確認のため、Stripeが身分証の写真などを求めることがあります。1分で終わります。|يطلب Stripe أحيانًا معلومات، مثل صورة هويتك، للتأكد من أنك أنت. يستغرق الأمر دقيقة.",
+  "Before|Avant le|Antes del|Antes de|Vor dem|Entro il|期限：|قبل",
+  "Update my details on Stripe|Mettre à jour mes infos sur Stripe|Actualizar mis datos en Stripe|Atualizar meus dados no Stripe|Meine Angaben bei Stripe aktualisieren|Aggiorna i miei dati su Stripe|Stripeで情報を更新|حدّث بياناتي على Stripe",
+  "Open your Wallet to update them|Ouvre ton portefeuille pour les mettre à jour|Abre tu cartera para actualizarlos|Abra sua carteira para atualizá-los|Öffne dein Wallet, um sie zu aktualisieren|Apri il portafoglio per aggiornarli|ウォレットを開いて更新してね|افتح محفظتك لتحديثها",
+  "When you ask on Stripe|Quand tu le demandes sur Stripe|Cuando lo pidas en Stripe|Quando você pedir no Stripe|Wenn du es bei Stripe anforderst|Quando lo chiedi su Stripe|Stripeで依頼したとき|عندما تطلب ذلك على Stripe",
   ].join("\n") + "\nAdd a short bio|");
 
 const FIT_JS = `<script>

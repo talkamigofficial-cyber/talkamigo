@@ -200,3 +200,9 @@ Date · decision · why. Newest at the bottom.
 ## 30 Nov 2026 — Teacher earnings and cash-outs in euros
 - TalkAmigo's Stripe account is French and holds euros; Stripe can't send pounds from a euro balance (first fake-money test failed with "insufficient funds" while €225 was available).
 - Founder chose: **every teacher earns in euros**; transfers and Diamond cash-outs are sent in euros and Stripe converts to the teacher's bank currency when paying out. UK/Swiss teachers see a note about it. `app_config.earnings_currency` = "eur".
+
+## 30 Nov 2026 — Teacher earnings journey, daily payouts, Stripe link
+- Wallet → Lesson earnings shows the whole journey: Earned, not sent yet (€) → In your Stripe account (their currency, live from Stripe) → Next payment / On its way / Paid to your bank, plus a history of bank payments (Paid ✓ / On the way) and transfers still at Stripe.
+- Founder: teachers are paid **daily** by default; to change it they do it themselves on Stripe ("Open my Stripe": one-time secure link to their own Stripe page with payday, bank details, documents). The in-app schedule picker is removed; the payday shown is read from Stripe.
+- When Stripe needs details to confirm it's them (now, or soon with a date), the Wallet shows a notice explaining why ("Stripe sometimes asks for information, like a photo of your ID…") with "Update my details on Stripe". A reminder also appears once when the app opens if payouts are at risk.
+- Every transfer is labelled in Stripe: "Lesson earnings · @username · N lessons · dates".
