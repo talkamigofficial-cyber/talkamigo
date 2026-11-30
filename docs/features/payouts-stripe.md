@@ -36,3 +36,11 @@ Gift receivers who aren't teachers keep the existing flow: Diamonds → **Cash o
 - Ledger and cash-outs can't be deleted with an account (`on delete restrict`).
 - **To do before live money:** add a second webhook endpoint for *your account* events (`transfer.reversed`) and save its secret as `STRIPE_WEBHOOK_SECRET_PLATFORM` (the function accepts both).
 - Tests: `supabase/tests/money_test.py` (14), `accounts_rls_test.py` (46).
+
+## Update 30 Nov 2026 (later) — lesson earnings with fake money (founder: "we do tests with fake money first")
+- Teacher share decided for tests: **70% of what's left after the store fee (15%) and VAT (20% estimate)**. €0.99 → €0.825 → €0.70 → **€0.49 to the teacher**, €0.21 to TalkAmigo. All in `app_config` (`teacher_share_pct`, `store_fee_pct`, `vat_pct_estimate`, `lesson_price_minor`).
+- Tables: `lesson_purchases` (one row per sale; `store` = test / apple / google; unique `store_txn_id` so a purchase can't be counted twice), `teacher_earnings` (teacher's money ledger, minor units), `teacher_payouts`.
+- Wallet → Diamonds tab (real accounts): **Lesson earnings** card — ready to send, on hold, lessons sold, paid out, recent payouts, **Send to my Stripe account now**. Earnings are also sent automatically every day at 05:17 UTC (job `teacher-payouts`); Stripe then pays the bank on the teacher's schedule.
+- Test tools (only while `test_payments_on` = true): **Simulate a student buying my lesson** (`simulate_lesson_sale`, max 30/hour) and **Add test money to TalkAmigo's Stripe** (`test_topup`, test key only, Stripe's `tok_bypassPending` so the money is available at once).
+- **Before real money:** set `test_payments_on` to false, set a real hold (`teacher_earning_hold_days`, e.g. 14 for refunds), and connect Apple/Google purchases (RevenueCat webhook → `lesson_purchases` with store = apple/google).
+- Tests: `supabase/tests/earnings_test.py` (11/11).

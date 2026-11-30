@@ -3,6 +3,8 @@
 //   {action:"onboard"}            → creates their Stripe Express account if needed, returns Stripe's hosted page URL
 //   {action:"status"}             → refreshes and returns their payout account status
 //   {action:"cashout", diamonds}  → checks every rule, locks the Diamonds, files the cash-out for the team's review
+//   {action:"teacher_payout"}     → the teacher's ready earnings → their Stripe account (also runs daily by itself)
+//   {action:"test_topup", currency} → TEST KEY ONLY: adds 50 of fake money to TalkAmigo's Stripe balance
 //   {action:"schedule", interval, anchor} → daily / weekly (monday…friday) / monthly (1–31): when Stripe pays their bank
 //   {action:"approve", id}        → TEAM ONLY: claims the cash-out, then sends the money (Stripe transfer, idempotent)
 //   {action:"retry", id}          → TEAM ONLY: finishes a cash-out whose transfer result was unknown
@@ -37,6 +39,29 @@ const v2Status = async (id: string) => {
 const DESC = 'I teach languages and host conversation rooms on TalkAmigo, a language-exchange app. Learners book my lessons and send gifts inside the app, and TalkAmigo pays my earnings out to me.';
 const CUR: Record<string, string> = { GB: 'gbp', CH: 'chf' };
 
+
+// pay one teacher everything that's ready: lock + take (SQL), then a Stripe transfer. Same safety rules as cash-outs.
+async function payTeacher(uid: string) {
+  let tp;
+  try { tp = await db('/rest/v1/rpc/start_teacher_payout', { method: 'POST', body: JSON.stringify({ p_uid: uid }) }); }
+  catch (e) { const m = (String((e as Error).message).match(/payout_account_not_ready|payout_in_progress|nothing_to_pay/) || [])[0]; if (m) return { error: m }; throw e; }
+  const pa = (await db('/rest/v1/payout_accounts?user_id=eq.' + uid + '&select=stripe_account_id'))[0];
+  const r = await fetch('https://api.stripe.com/v1/transfers', { method: 'POST', headers: { Authorization: 'Bearer ' + STRIPE, 'Content-Type': 'application/x-www-form-urlencoded', 'Idempotency-Key': 'tpayout-' + tp.id },
+    body: new URLSearchParams({ amount: String(tp.amount_minor), currency: tp.currency, destination: pa.stripe_account_id, transfer_group: 'tpayout_' + tp.id, 'metadata[teacher_payout]': tp.id }) }).catch(() => null);
+  const tr = r ? await r.json().catch(() => null) : null;
+  const now = new Date().toISOString();
+  if (r && r.ok && tr?.id) {
+    await db('/rest/v1/teacher_payouts?id=eq.' + tp.id, { method: 'PATCH', body: JSON.stringify({ status: 'sent', stripe_transfer_id: tr.id, updated_at: now }) }).catch((e) => console.error('tpayout saved?', tp.id, (e as Error).message));
+    return { ok: true, amount_minor: tp.amount_minor, currency: tp.currency, transfer: tr.id };
+  }
+  if (r && r.status >= 400 && r.status < 500) {
+    await db('/rest/v1/teacher_payouts?id=eq.' + tp.id, { method: 'PATCH', body: JSON.stringify({ status: 'failed', failure: String(tr?.error?.message || r.status).slice(0, 200), updated_at: now }) });
+    await db('/rest/v1/teacher_earnings?on_conflict=idempotency_key', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ teacher_id: uid, amount_minor: tp.amount_minor, currency: tp.currency, kind: 'payout_return', ref: tp.id, idempotency_key: 'payout_return:' + tp.id }) });
+    return { error: /insufficient/i.test(tr?.error?.message || '') ? 'platform_balance_low' : 'transfer_refused', detail: tr?.error?.message };
+  }
+  return { error: 'unknown_result', payout: tp.id };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
   const url = new URL(req.url);
@@ -48,6 +73,12 @@ Deno.serve(async (req) => {
     return new Response('All set. You can close this window and go back to TalkAmigo.', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }
   if (!STRIPE) return json({ error: 'not_configured' }, 503);
+  // daily automatic run (scheduler, with the cron secret): pay every teacher whose money is ready
+  if (req.headers.get('x-cron-secret') && req.headers.get('x-cron-secret') === env('CRON_SECRET')) {
+    const ids: string[] = await db('/rest/v1/rpc/teachers_to_pay', { method: 'POST', body: '{}' });
+    const out = []; for (const id of ids || []) out.push(await payTeacher(id).catch((e) => ({ error: (e as Error).message })));
+    return json({ teachers: (ids || []).length, results: out });
+  }
   // who is asking (their login token)
   const tok = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
   const ur = await fetch(SB + '/auth/v1/user', { headers: { apikey: SRK, Authorization: 'Bearer ' + tok } });
@@ -99,6 +130,21 @@ Deno.serve(async (req) => {
         if (m) return json({ error: m }, 400);
         throw e;
       }
+    }
+
+    if (body.action === 'teacher_payout') {
+      // "Send my earnings now": the teacher's available money goes to their Stripe account; Stripe then pays their bank on their schedule
+      const r = await payTeacher(uid);
+      return json(r, r.error ? 400 : 200);
+    }
+
+    if (body.action === 'test_topup') {
+      // TEST MODE ONLY: put fake money in TalkAmigo's Stripe test balance (Stripe's special test card, available at once)
+      if (!STRIPE.startsWith('sk_test_') && !STRIPE.startsWith('rk_test_')) return json({ error: 'test_only' }, 403);
+      const cur = String(body.currency || 'eur').toLowerCase();
+      if (!['eur', 'gbp', 'chf'].includes(cur)) return json({ error: 'bad_currency' }, 400);
+      const ch = await stripe('/charges', { amount: '5000', currency: cur, source: 'tok_bypassPending', description: 'TalkAmigo test top-up' });
+      return json({ ok: true, amount_minor: ch.amount, currency: ch.currency });
     }
 
     if (body.action === 'schedule') {
