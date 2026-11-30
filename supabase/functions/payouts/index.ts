@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
         // Stripe Accounts v2: an Express "recipient" account (Stripe collects ID & bank details on its own page)
         const a = await stripe2('/core/accounts', { contact_email: user.email || undefined, display_name: prof.display_name, dashboard: 'express',
           identity: { country: prof.country_code.toLowerCase(), entity_type: 'individual' },
-          configuration: { recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true }, payouts: { requested: true } } } } },
+          configuration: { recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } } },
           defaults: { responsibilities: { fees_collector: 'application', losses_collector: 'application' } }, metadata: { talkamigo_user: uid } }, 'POST', 'acct-v2-' + uid);
         acct = (await db('/rest/v1/payout_accounts', { method: 'POST', body: JSON.stringify({ user_id: uid, stripe_account_id: a.id, country: prof.country_code }) }))[0];
       }
@@ -113,5 +113,5 @@ Deno.serve(async (req) => {
       }
     }
     return json({ error: 'unknown_action' }, 400);
-  } catch (e) { return json({ error: (e as Error).message }, 500); }
+  } catch (e) { console.error('payouts', (e as Error).message); return json({ error: (e as Error).message }, 500); }
 });
