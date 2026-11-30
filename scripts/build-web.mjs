@@ -1520,6 +1520,168 @@ change("gender: translations", "Add a short bio|", [
   ].join("\n") + "\nAdd a short bio|");
 
 change("gender: sample people all have one", "function authDone(){", "try{ Object.entries({elodie:'Woman',pablo:'Man',lea:'Woman',diego:'Man',carmen:'Woman',noah:'Man',ines:'Woman',mateo:'Man',emma:'Woman',sofia:'Woman',hugo:'Man',olivia:'Woman',pierre:'Man',valentina:'Woman',james:'Man',chloe:'Non-binary',diegoR:'Man'}).forEach(([k,g])=>{ if(P[k]&&!P[k].gender) P[k].gender=g; }); }catch(e){}\nfunction authDone(){");
+// ===== Profile photo full screen, crop circle, "See my profile" (30 Nov 2026) =====
+change("photo view: CSS", "</style>", `.pview{background:#000!important;color:#fff;display:flex;flex-direction:column}
+.pvtop{display:flex;align-items:center;gap:10px;padding:max(env(safe-area-inset-top),14px) 16px 10px}
+.pvtop .pvx{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center}
+.pvtop .pvx svg{width:20px;height:20px;stroke:#fff}
+.pvtop .pvsh{height:40px;padding:0 16px;border-radius:20px;border:0;background:rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:14.5px}
+.pvimg{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;position:relative}
+.pvimg .pvpic{width:min(100%,calc(100% - 0px));aspect-ratio:1/1;max-height:100%;display:flex;align-items:center;justify-content:center;transform-origin:center;transition:transform .2s;will-change:transform}
+.pvimg .pvpic img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;user-select:none}
+.pvimg .pvpic .pvface{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.95);font-weight:800;font-size:min(40vw,180px)}
+.pvhint{text-align:center;font-size:12.5px;color:rgba(255,255,255,.55);padding:6px 16px 0}
+.pvbtns{display:flex;flex-direction:column;gap:10px;padding:14px 16px max(env(safe-area-inset-bottom),18px)}
+.pvb{min-height:54px;border-radius:16px;border:0;background:#1C1C22;color:#fff;display:flex;align-items:center;gap:12px;padding:0 16px;font-size:16px;font-weight:600;text-align:left;width:100%}
+.pvb svg{width:22px;height:22px;stroke:#fff;fill:none;flex-shrink:0}
+.pvb[disabled]{opacity:.5}
+.pvprev{background:#1C1C22;border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.pvprev b{font-size:15px;font-weight:600}
+.pvprev .pvrow{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none}
+.pvprev .pvrow button{width:56px;height:56px;border-radius:50%;border:0;padding:0;overflow:hidden;flex-shrink:0;background:#333}
+.pvprev .pvrow img{width:100%;height:100%;object-fit:cover}
+.mypv{margin-top:12px;width:100%;min-height:44px;border-radius:14px;border:0;background:var(--chip);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:14.5px}
+.mypv svg{width:18px;height:18px}
+.mypv svg,.pvbar svg,.pvtime svg{fill:none!important;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pvbar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:var(--tint);color:var(--tint-text);font-size:13px;font-weight:700}
+.pvbar span{flex:1}.pvbar button{border:0;background:var(--brand);color:#fff;border-radius:12px;height:34px;padding:0 12px;font-weight:700;font-size:13px}
+.pvtime{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.pvroom{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:var(--chip);width:100%;border:0;text-align:left;color:var(--ink)}
+.pvroom small{display:block;font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--tint-text)}
+.pvroom b{display:block;font-size:15px}.pvroom .pvj{margin-left:auto;background:var(--brand);color:#fff;border-radius:14px;padding:8px 14px;font-weight:800;font-size:14px}
+#cropx{position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;display:flex;flex-direction:column;font-family:-apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#cropx .cxh{display:flex;align-items:center;gap:10px;padding:max(env(safe-area-inset-top),18px) 22px 14px;font-size:15px;line-height:1.35}
+#cropx .cxh svg{width:22px;height:22px;flex-shrink:0;stroke:#fff;fill:none;stroke-width:2}
+#cropx .cxs{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none}
+#cropx .cxs img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;pointer-events:none}
+#cropx .cxc{position:absolute;border-radius:50%;border:2px dashed rgba(255,255,255,.95);box-shadow:0 0 0 9999px rgba(0,0,0,.55);pointer-events:none}
+#cropx .cxz{display:flex;align-items:center;gap:12px;padding:14px 26px 4px}
+#cropx .cxz span{font-size:22px;font-weight:300;width:18px;text-align:center;opacity:.8}
+#cropx .cxz input{flex:1;accent-color:#E0101F;height:30px}
+#cropx .cxt{text-align:center;font-size:13.5px;color:rgba(255,255,255,.7);padding:4px 24px 12px}
+#cropx .cxf{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px max(env(safe-area-inset-bottom),18px);background:#1A1A1F}
+#cropx .cxf button{height:50px;border-radius:25px;border:0;font-size:17px;font-weight:700;padding:0 26px}
+#cropx .cxno{background:#2C2C33;color:#fff}#cropx .cxok{background:#E0101F;color:#fff;min-width:110px;white-space:nowrap;padding:0 20px!important}#cropx .cxf button{white-space:nowrap}
+#cropx .cxr{width:50px;padding:0!important;background:transparent!important;color:#fff;display:flex;align-items:center;justify-content:center}
+#cropx .cxr svg{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round}
+</style>`);
+
+change("photo view: code", "function authDone(){", `
+// --- the crop screen (HelloTalk style, our red): drag to move, pinch or slider to zoom, rotate ---
+function cropPhoto(file){ return new Promise((done)=>{
+  const url=URL.createObjectURL(file), img=new Image(); const T=(s)=>{ try{ return TX(s); }catch(e){ return s; } };
+  img.onerror=()=>{ URL.revokeObjectURL(url); done(null); };
+  img.onload=()=>{
+    const ar=document.documentElement.dir==='rtl';
+    const w=document.createElement('div'); w.id='cropx'; if(ar) w.dir='rtl';
+    w.innerHTML='<div class="cxh"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v6M12 16.5v.5" stroke-linecap="round"/></svg><span>'+esc(T('A real, clear photo helps you find language partners'))+'</span></div>'
+      +'<div class="cxs"><div class="cxc"></div></div>'
+      +'<div class="cxz"><span>−</span><input type="range" min="1" max="4" step="0.01" value="1" aria-label="'+esc(T('Zoom'))+'"><span>+</span></div>'
+      +'<div class="cxt">'+esc(T('Drag to move · pinch or slide to zoom · keep your face in the circle'))+'</div>'
+      +'<div class="cxf"><button class="cxno">'+esc(T('Cancel'))+'</button><button class="cxr" aria-label="'+esc(T('Rotate'))+'"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button><button class="cxok">'+esc(T('Use photo'))+'</button></div>';
+    document.body.appendChild(w); img.draggable=false; const st=w.querySelector('.cxs'), circ=w.querySelector('.cxc'), zr=w.querySelector('input'); st.insertBefore(img,circ);
+    let rot=0, s=1, tx=0, ty=0, D=0, cx=0, cy=0;
+    const dims=()=>rot%180?[img.naturalHeight,img.naturalWidth]:[img.naturalWidth,img.naturalHeight];
+    const base=()=>{ const [a,b]=dims(); return D/Math.min(a,b); };
+    const clamp=()=>{ const [a,b]=dims(), k=base()*s, mx=Math.max(0,(a*k-D)/2), my=Math.max(0,(b*k-D)/2); tx=Math.max(-mx,Math.min(mx,tx)); ty=Math.max(-my,Math.min(my,ty)); };
+    const draw=()=>{ clamp(); const k=base()*s; img.style.width=img.naturalWidth+'px'; img.style.height=img.naturalHeight+'px';
+      img.style.transform='translate('+(cx+tx)+'px,'+(cy+ty)+'px) rotate('+rot+'deg) scale('+k+') translate('+(-img.naturalWidth/2)+'px,'+(-img.naturalHeight/2)+'px)'; zr.value=s; };
+    const lay=()=>{ const r=st.getBoundingClientRect(); D=Math.max(120,Math.min(r.width-24,r.height-24)); cx=r.width/2; cy=r.height/2; Object.assign(circ.style,{width:D+'px',height:D+'px',left:(cx-D/2)+'px',top:(cy-D/2)+'px'}); draw(); };
+    lay(); const onR=()=>lay(); window.addEventListener('resize',onR);
+    const pts=new Map(); let last=null;
+    const snap=()=>{ const v=[...pts.values()]; if(v.length>=2){ const [p,q]=v; return {d:Math.hypot(p.x-q.x,p.y-q.y),x:(p.x+q.x)/2,y:(p.y+q.y)/2}; } return v[0]?{d:0,x:v[0].x,y:v[0].y}:null; };
+    st.addEventListener('pointerdown',(e)=>{ st.setPointerCapture(e.pointerId); pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); last=snap(); });
+    st.addEventListener('pointermove',(e)=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); const n=snap(); if(!n||!last) return;
+      if(n.d&&last.d){ const ns=Math.max(1,Math.min(4,s*n.d/last.d)), f=ns/s; tx*=f; ty*=f; s=ns; }
+      tx+=n.x-last.x; ty+=n.y-last.y; last=n; draw(); });
+    const up=(e)=>{ pts.delete(e.pointerId); last=snap(); }; st.addEventListener('pointerup',up); st.addEventListener('pointercancel',up);
+    st.addEventListener('wheel',(e)=>{ e.preventDefault(); const ns=Math.max(1,Math.min(4,s*(e.deltaY<0?1.08:1/1.08))), f=ns/s; tx*=f; ty*=f; s=ns; draw(); },{passive:false});
+    zr.addEventListener('input',()=>{ const ns=+zr.value, f=ns/s; tx*=f; ty*=f; s=ns; draw(); });
+    const close=(v)=>{ window.removeEventListener('resize',onR); w.remove(); URL.revokeObjectURL(url); done(v); };
+    w.querySelector('.cxr').onclick=()=>{ rot=(rot+270)%360; [tx,ty]=[ty,-tx]; draw(); };
+    w.querySelector('.cxno').onclick=()=>close(null);
+    w.querySelector('.cxok').onclick=()=>{ const sz=640, f=sz/D, c=document.createElement('canvas'); c.width=c.height=sz; const g=c.getContext('2d'); g.fillStyle='#000'; g.fillRect(0,0,sz,sz);
+      g.translate(sz/2+tx*f,sz/2+ty*f); g.rotate(rot*Math.PI/180); g.scale(base()*s*f,base()*s*f); g.drawImage(img,-img.naturalWidth/2,-img.naturalHeight/2);
+      c.toBlob((b)=>close(b),'image/jpeg',.86); };
+  };
+  img.src=url; }); }
+// keep old photos so they can be put back (newest first, max 8)
+function photoKeepOld(){ const o=S.me.photo; if(o&&/^https:/.test(o)){ S.me.prevPhotos=[o,...(S.me.prevPhotos||[]).filter(x=>x!==o)].slice(0,8); } }
+function photoSetOld(u){ if(!u||u===S.me.photo) return; const cur=S.me.photo; S.me.prevPhotos=(S.me.prevPhotos||[]).filter(x=>x!==u); if(cur&&/^https:/.test(cur)) S.me.prevPhotos=[cur,...S.me.prevPhotos].slice(0,8); S.me.photo=u; S.me.photoBg='#222'; save(); render(); profSync(); toast('Profile photo changed'); }
+// the full-screen photo: yours (with change options) or someone else's (look + share)
+function vPhoto(id){ const me=id==='me', p=me?{name:S.me.name,photo:S.me.photo,color:S.me.photoBg||'linear-gradient(135deg,#FF4A2E,#B4004E)',video:S.me.video}:P[id];
+  if(!p) return '<div class="screen pushed pview" data-swipe></div>';
+  const pic=p.photo&&/^https:/.test(p.photo)?'<img src="'+esc(p.photo)+'" alt="" draggable="false">':'<span class="pvface" style="background:'+p.color+'">'+(p.photo?'<span style="font-size:.8em">'+p.photo+'</span>':esc((p.name||'?')[0]))+'</span>';
+  const prev=me?(S.me.prevPhotos||[]).filter(u=>u!==S.me.photo):[];
+  const real=me&&S.sbUid, dis=UI.photoBusy?'disabled':'';
+  const btns=me?'<button class="pvb" data-a="'+(real?'realphoto':'sheet')+'" data-v="'+(real?'lib':'photopick')+'" '+dis+'>'+ic('photo')+'<span>Choose from library</span></button>'
+     +'<button class="pvb" data-a="'+(real?'realphoto':'sheet')+'" data-v="'+(real?'cam':'photopick')+'" '+dis+'>'+ic('camera')+'<span>Take a photo</span></button>'
+     +(prev.length?'<div class="pvprev"><b>Previous photos</b><div class="pvrow">'+prev.map((u,i)=>'<button data-a="pv-old" data-v="'+i+'" aria-label="Use this photo again"><img src="'+esc(u)+'" alt="" draggable="false"></button>').join('')+'</div></div>':'')
+     +'<button class="pvb" data-a="sheet" data-v="intro">'+ic('video')+'<span>'+(S.me.video?'My intro video':'Add an intro video')+'</span></button>'
+    :(p.video?'<button class="pvb" data-a="toast" data-v="Playing '+esc(p.name)+'’s intro video (demo)">'+ic('video')+'<span>Watch intro video</span></button>':'');
+  return '<div class="screen pushed pview" data-swipe><div class="pvtop"><button class="pvx" data-a="back" aria-label="Close">'+ic('close')+'</button><span style="flex:1"></span><button class="pvsh" data-a="share" data-v="profile|'+id+'">Share</button></div>'
+    +'<div class="pvimg" id="pvimg"><span class="pvpic">'+pic+'</span></div><div class="pvhint">Pinch or double-tap to zoom</div>'
+    +'<div class="pvbtns">'+btns+'</div></div>'; }
+// pinch / double-tap zoom on the full-screen photo (no redraw needed)
+(function(){ let z=1,x=0,y=0,pts=new Map(),last=null,tapT=0;
+  const el=()=>{ const b=document.getElementById('pvimg'); return b&&b.querySelector('.pvpic'); };
+  const put=(anim)=>{ const e=el(); if(!e) return; e.style.transition=anim?'transform .2s':'none'; e.style.transform='translate('+x+'px,'+y+'px) scale('+z+')'; };
+  const snap=()=>{ const v=[...pts.values()]; return v.length>=2?{d:Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y),x:(v[0].x+v[1].x)/2,y:(v[0].y+v[1].y)/2}:v[0]?{d:0,x:v[0].x,y:v[0].y}:null; };
+  document.addEventListener('pointerdown',(e)=>{ const b=e.target.closest&&e.target.closest('#pvimg'); if(!b) return; if(!pts.size&&!b.dataset.z){ b.dataset.z=1; z=1;x=0;y=0; }
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); last=snap();
+    if(pts.size===1){ const t=Date.now(); if(t-tapT<300){ if(z>1){ z=1;x=0;y=0; } else z=2.2; put(1); tapT=0; } else tapT=t; } },true);
+  document.addEventListener('pointermove',(e)=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); const n=snap(); if(!n||!last) return;
+    if(n.d&&last.d) z=Math.max(1,Math.min(5,z*n.d/last.d)); if(z>1||n.d){ x+=n.x-last.x; y+=n.y-last.y; } last=n; put(0); },true);
+  const up=(e)=>{ if(!pts.has(e.pointerId)) return; pts.delete(e.pointerId); last=snap(); if(!pts.size&&z<=1.02){ z=1;x=0;y=0; put(1); } };
+  document.addEventListener('pointerup',up,true); document.addEventListener('pointercancel',up,true); })();
+function authDone(){`);
+
+// the picker now goes through the crop screen first
+change("photo view: crop before upload", "inp.onchange=async()=>{ const f=inp.files&&inp.files[0]; inp.remove(); if(!f) return; UI.photoBusy=true; render(); toast('Uploading your photo…');\n    try{ const img=await new Promise((ok,ko)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=ko; im.src=URL.createObjectURL(f); });\n      const sz=640, sc=Math.max(sz/img.width,sz/img.height), c=document.createElement('canvas'); c.width=c.height=sz; const g=c.getContext('2d'); g.drawImage(img,(sz-img.width*sc)/2,(sz-img.height*sc)/2,img.width*sc,img.height*sc);\n      const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.86));",
+  "inp.onchange=async()=>{ const f=inp.files&&inp.files[0]; inp.remove(); if(!f) return; const blob=await cropPhoto(f); if(!blob) return; UI.photoBusy=true; render(); toast('Uploading your photo…');\n    try{");
+change("photo view: keep the old photo", "S.me.photo=SBC.url+'/storage/v1/object/public/avatars/'+path;", "photoKeepOld(); S.me.photo=SBC.url+'/storage/v1/object/public/avatars/'+path;");
+change("photo view: route", "preview:vPreview,", "preview:vPreview,photo:()=>vPhoto(c.id),");
+change("photo view: put an old photo back", "case 'realphoto':", "case 'pv-old': photoSetOld((S.me.prevPhotos||[]).filter(u=>u!==S.me.photo)[+v]); break;\n    case 'realphoto':");
+// Me card: tap the photo → full screen; new "See my profile" button
+change("photo view: Me photo opens full screen", "<button data-a=\"${me.video?'toast':'sheet'}\" data-v=\"${me.video?'Playing your intro video (demo)':'intro'}\" style=\"border:0;background:none;padding:0;position:relative;flex-shrink:0\" aria-label=\"${me.video?'Play my intro video':'Add an intro video'}\">${av('me',72)}",
+  "<button data-a=\"go\" data-v=\"photo:me\" style=\"border:0;background:none;padding:0;position:relative;flex-shrink:0\" aria-label=\"See my photo\">${av('me',72)}");
+change("photo view: See my profile button", "<span>Views</span></button></div>", "<span>Views</span></button></div><button class=\"mypv\" data-a=\"go\" data-v=\"preview\">${ic('eye')}<span>See my profile as others see it</span></button>");
+// other people's profiles: tap the photo → full screen (intro video is in there)
+change("photo view: their photo opens full screen", "<button data-a=\"toast\" data-v=\"${p.video?'Playing '+p.name+'’s intro video (demo)':p.name+' hasn’t added an intro video yet'}\" style=\"border:0;background:none;padding:0;position:relative\" aria-label=\"Intro video\">",
+  "<button data-a=\"go\" data-v=\"photo:${id}\" style=\"border:0;background:none;padding:0;position:relative\" aria-label=\"See photo\">");
+// Edit profile: photo opens full screen, camera button = change photo
+change("photo view: edit profile photo", "<div class=\"eav\"><span>${av('me',112)}</span><button class=\"ecam\" data-a=\"sheet\" data-v=\"intro\" aria-label=\"Change photo\">",
+  "<div class=\"eav\"><button data-a=\"go\" data-v=\"photo:me\" style=\"border:0;background:none;padding:0\" aria-label=\"See my photo\">${av('me',112)}</button><button class=\"ecam\" data-a=\"go\" data-v=\"photo:me\" aria-label=\"Change photo\">");
+// preview: clear bar, local time, and "In a room now · Join" when you host one
+change("photo view: preview header", "${topBar('Your profile (preview)')}<div class=\"scroll\"><div class=\"pad\" style=\"display:flex;flex-direction:column;gap:14px;padding-bottom:24px\">\n    <div class=\"glass\" style=\"padding:10px 14px;font-size:13px;font-weight:700;color:var(--tint-text);background:var(--tint);border-color:transparent\">${ic('eye','style=\"width:14px;height:14px;vertical-align:-2px\"')} This is what other people see</div>",
+  "${topBar('Your profile (preview)')}<div class=\"scroll\"><div class=\"pad\" style=\"display:flex;flex-direction:column;gap:14px;padding-bottom:24px\">\n    <div class=\"pvbar\">${ic('eye','style=\"width:16px;height:16px\"')}<span>This is what other people see</span><button data-a=\"back\">Close preview</button></div>");
+change("photo view: preview photo + time + room", "<div style=\"display:flex;align-items:center;gap:16px\"><span style=\"position:relative\">${av('me',88)}${S.prefs.showOnline?",
+  "${(()=>{ const r=(S.rooms||[]).find(x=>x.host==='me'&&!x.ended&&!x.planned), l=!r&&(S.lives||[]).find(x=>x.host==='me'&&!x.ended); const x=r||l; return x?`<button class=\"pvroom\" data-a=\"go\" data-v=\"${r?'room':'live'}:${x.id}\">${av('me',42,{noflag:1})}<span style=\"min-width:0\"><small>${r?'IN A ROOM NOW':'LIVE NOW'}</small><b class=\"uname\">${esc(x.title||'')}</b></span><span class=\"pvj\">Join</span></button>`:''; })()}<div style=\"display:flex;align-items:center;gap:16px\"><button data-a=\"go\" data-v=\"photo:me\" style=\"border:0;background:none;padding:0;position:relative\" aria-label=\"See my photo\">${av('me',88)}</button><span style=\"position:relative;display:none\">${S.prefs.showOnline?");
+change("photo view: preview local time", "<span style=\"font-size:12.5px;font-weight:700;color:${S.prefs.showOnline?'var(--good)':'var(--muted)'}\">${S.prefs.showOnline?'● Online now':'Online status hidden'}</span>",
+  "<span style=\"font-size:12.5px;font-weight:700;color:${S.prefs.showOnline?'var(--good)':'var(--muted)'}\">${S.prefs.showOnline?'● Online now':'Online status hidden'}</span><span class=\"pvtime\">${ic('clock','style=\"width:13px;height:13px\"')}${new Date().toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'})} <span>local time</span></span>");
+change("photo view: translations", "Add a short bio|", [
+  "A real, clear photo helps you find language partners|Une vraie photo nette t’aide à trouver des partenaires de langue|Una foto real y clara te ayuda a encontrar compañeros de idioma|Uma foto real e nítida ajuda você a encontrar parceiros de idioma|Ein echtes, klares Foto hilft dir, Sprachpartner zu finden|Una foto vera e nitida ti aiuta a trovare partner linguistici|本物のはっきりした写真は言語パートナー探しに役立ちます|صورة حقيقية وواضحة تساعدك على إيجاد شركاء لغة",
+  "Drag to move · pinch or slide to zoom · keep your face in the circle|Fais glisser pour déplacer · pince ou glisse pour zoomer · garde ton visage dans le cercle|Arrastra para mover · pellizca o desliza para hacer zoom · mantén tu cara en el círculo|Arraste para mover · faça pinça ou deslize para dar zoom · mantenha o rosto no círculo|Ziehen zum Verschieben · mit zwei Fingern oder dem Regler zoomen · Gesicht im Kreis halten|Trascina per spostare · pizzica o scorri per lo zoom · tieni il viso nel cerchio|ドラッグで移動 · ピンチかスライダーで拡大 · 顔を円の中に|اسحب للتحريك · قرّب بإصبعين أو بالشريط · أبقِ وجهك داخل الدائرة",
+  "Use photo|Utiliser la photo|Usar foto|Usar foto|Foto verwenden|Usa foto|この写真を使う|استخدم الصورة",
+  "Rotate|Pivoter|Girar|Girar|Drehen|Ruota|回転|تدوير",
+  "Zoom|Zoom|Zoom|Zoom|Zoom|Zoom|ズーム|تكبير",
+  "Choose from library|Choisir dans la galerie|Elegir de la galería|Escolher da galeria|Aus der Mediathek wählen|Scegli dalla galleria|ライブラリから選ぶ|اختر من المعرض",
+  "Take a photo|Prendre une photo|Hacer una foto|Tirar uma foto|Foto aufnehmen|Scatta una foto|写真を撮る|التقط صورة",
+  "Previous photos|Photos précédentes|Fotos anteriores|Fotos anteriores|Frühere Fotos|Foto precedenti|以前の写真|الصور السابقة",
+  "Use this photo again|Réutiliser cette photo|Usar esta foto otra vez|Usar esta foto de novo|Dieses Foto wieder verwenden|Usa di nuovo questa foto|この写真をもう一度使う|استخدم هذه الصورة مجددًا",
+  "My intro video|Ma vidéo de présentation|Mi vídeo de presentación|Meu vídeo de apresentação|Mein Vorstellungsvideo|Il mio video di presentazione|自己紹介動画|فيديو التعريف الخاص بي",
+  "Watch intro video|Voir la vidéo de présentation|Ver vídeo de presentación|Ver vídeo de apresentação|Vorstellungsvideo ansehen|Guarda il video di presentazione|自己紹介動画を見る|شاهد فيديو التعريف",
+  "Pinch or double-tap to zoom|Pince ou touche deux fois pour zoomer|Pellizca o toca dos veces para hacer zoom|Faça pinça ou toque duas vezes para dar zoom|Mit zwei Fingern oder Doppeltippen zoomen|Pizzica o tocca due volte per lo zoom|ピンチかダブルタップで拡大|قرّب بإصبعين أو بالنقر مرتين",
+  "See my photo|Voir ma photo|Ver mi foto|Ver minha foto|Mein Foto ansehen|Vedi la mia foto|自分の写真を見る|عرض صورتي",
+  "See photo|Voir la photo|Ver foto|Ver foto|Foto ansehen|Vedi foto|写真を見る|عرض الصورة",
+  "See my profile as others see it|Voir mon profil comme les autres le voient|Ver mi perfil como lo ven los demás|Ver meu perfil como os outros veem|Mein Profil so sehen, wie andere es sehen|Vedi il mio profilo come lo vedono gli altri|他の人から見た自分のプロフィール|اعرض ملفي كما يراه الآخرون",
+  "Close preview|Fermer l’aperçu|Cerrar vista previa|Fechar prévia|Vorschau schließen|Chiudi anteprima|プレビューを閉じる|إغلاق المعاينة",
+  "local time|heure locale|hora local|hora local|Ortszeit|ora locale|現地時間|التوقيت المحلي",
+  "IN A ROOM NOW|DANS UN SALON|EN UNA SALA AHORA|NUMA SALA AGORA|GERADE IN EINEM RAUM|IN UNA STANZA ORA|ルームに参加中|في غرفة الآن",
+  "LIVE NOW|EN DIRECT|EN DIRECTO|AO VIVO|JETZT LIVE|IN DIRETTA|ライブ中|مباشر الآن",
+  "Profile photo changed|Photo de profil changée|Foto de perfil cambiada|Foto de perfil alterada|Profilfoto geändert|Foto profilo cambiata|プロフィール写真を変更しました|تم تغيير صورة الملف الشخصي",
+  ].join("\n") + "\nAdd a short bio|");
+
 const FIT_JS = `<script>
 /* [app] make header rows fit the screen (.top = page headers, .sheethead = pop-up titles) */
 (function(){

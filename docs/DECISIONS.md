@@ -171,3 +171,9 @@ Date · decision · why. Newest at the bottom.
 - Founder: gender is asked at sign-up, required, Woman / Man / Non-binary (no "prefer not to say"); fixed after sign-up (support only, enforced by the server guard — country is fixed too). Display names stay free (founder: give people leeway; Stripe collects legal names for payouts).
 - Shown as a pill next to the name (line icon + age; pink / blue / violet), on Me, profiles, Connect rows and room person cards. If "Show my age" is off, only the icon shows.
 - Server: complete_signup now requires p_gender; 33/33 security tests pass.
+
+## 30 Nov 2026 — Profile photo full screen, crop circle, "See my profile"
+- Tap your photo (Me, Edit profile, preview) → full-screen photo on black (pinch / double-tap zoom) with Share, and under it (never over the photo): Choose from library · Take a photo · Previous photos (tap one to put it back, last 8 kept) · intro video.
+- Picking or taking a photo opens a crop screen like HelloTalk's, in our red: dashed circle, drag to move, pinch or slider to zoom, rotate, Cancel / Use photo. Only the part in the circle is uploaded (640 px).
+- Other people's photos open full screen too (Share + their intro video).
+- Me has a "See my profile as others see it" button → preview with a Close preview bar, your local time and an "In a room now · Join" card while you host a room or live.
