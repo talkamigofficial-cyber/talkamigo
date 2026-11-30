@@ -1530,6 +1530,9 @@ change("photo view: CSS", "</style>", `.pview{background:#000!important;color:#f
 .pvimg .pvpic{width:min(100%,calc(100% - 0px));aspect-ratio:1/1;max-height:100%;display:flex;align-items:center;justify-content:center;transform-origin:center;transition:transform .2s;will-change:transform}
 .pvimg .pvpic img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;user-select:none}
 .pvimg .pvpic .pvface{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.95);font-weight:800;font-size:min(40vw,180px)}
+.pview .pvimg{min-height:40vh}
+.pview .pvbtns{overflow-y:auto;min-height:0;flex-shrink:1}
+@media (max-height:740px){ .pview .pvbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px} .pview .pvbtns>.pvprev,.pview .pvbtns>.pvb:last-child{grid-column:1/-1} .pview .pvb{min-height:46px;font-size:14.5px;padding:0 12px;gap:8px} .pview .pvprev{padding:10px 12px} .pview .pvprev .pvrow button{width:44px;height:44px} }
 .pvhint{text-align:center;font-size:12.5px;color:rgba(255,255,255,.55);padding:6px 16px 0}
 .pvbtns{display:flex;flex-direction:column;gap:10px;padding:14px 16px max(env(safe-area-inset-bottom),18px)}
 .pvb{min-height:54px;border-radius:16px;border:0;background:#1C1C22;color:#fff;display:flex;align-items:center;gap:12px;padding:0 16px;font-size:16px;font-weight:600;text-align:left;width:100%}
@@ -1561,7 +1564,7 @@ change("photo view: CSS", "</style>", `.pview{background:#000!important;color:#f
 #cropx .cxt{text-align:center;font-size:13.5px;color:rgba(255,255,255,.7);padding:4px 24px 12px}
 #cropx .cxf{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px max(env(safe-area-inset-bottom),18px);background:#1A1A1F}
 #cropx .cxf button{height:50px;border-radius:25px;border:0;font-size:17px;font-weight:700;padding:0 26px}
-#cropx .cxno{background:#2C2C33;color:#fff}#cropx .cxok{background:#E0101F;color:#fff;min-width:110px;white-space:nowrap;padding:0 20px!important}#cropx .cxf button{white-space:nowrap}
+#cropx .cxno{background:#2C2C33;color:#fff}#cropx .cxok{background:#E0101F;color:#fff;min-width:110px;white-space:nowrap;padding:0 20px!important}#cropx .cxf button{white-space:normal;line-height:1.15;flex:1 1 0;min-width:0;padding:0 12px!important;font-size:16px}#cropx .cxf .cxr{flex:0 0 50px}#cropx .cxf .cxok{flex:1.4 1 0}
 #cropx .cxr{width:50px;padding:0!important;background:transparent!important;color:#fff;display:flex;align-items:center;justify-content:center}
 #cropx .cxr svg{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round}
 </style>`);
@@ -1808,7 +1811,7 @@ change("audit: translations", "Add a short bio|", [
 
 // ===== Lesson earnings in the Wallet, with fake money for tests (30 Nov 2026) =====
 change("earnings: card in the Diamonds tab", "body=`\n    <div class=\"wcard gem\">", "body=`${earnCard()}\n    <div class=\"wcard gem\">");
-change("earnings: helpers", "function authDone(){", `function earnMoney(v,c){ try{ return (v/100).toLocaleString(LOC(),{style:'currency',currency:String(c||'eur').toUpperCase(),currencyDisplay:'narrowSymbol'}); }catch(e){ return (v/100).toFixed(2)+' '+c; } }
+change("earnings: helpers", "function authDone(){", `function earnMoney(v,c){ try{ return (v/100).toLocaleString(LOC(),{style:'currency',currency:String(c||'eur').toUpperCase(),currencyDisplay:'narrowSymbol'}).replace(/UK£|£UK|GB£|£GB/g,'£').replace(/US\$|\$US/g,'$'); }catch(e){ return (v/100).toFixed(2)+' '+c; } }
 function earnLoad(force){ if(!S.sbUid) return; if(!force&&UI.earnAt&&Date.now()-UI.earnAt<20000) return; UI.earnAt=Date.now(); SB.rpc('my_earnings').then(j=>{ UI.earn=j; render(); }).catch(()=>{}); }
 function earnCard(){ if(!S.sbUid) return ''; earnLoad(); const E=UI.earn; if(!E) return '<div class="earn"><span class="spin"></span></div>';
   const c=E.currency, ready=S.payout&&S.payout.payouts_enabled, b=UI.earnBusy, min=E.min||1;
@@ -1916,6 +1919,7 @@ change("journey: CSS", "</style>", `.journey{display:flex;flex-direction:column}
 .jdot.now{background:var(--brand)}.jdot i{width:8px;height:8px;border-radius:50%;background:#fff}.jdot.done{background:#16A34A}.jdot.off{border:2px solid var(--line);background:transparent}
 .jln{flex:1;width:2px;background:var(--line);margin:2px 0;min-height:10px}
 .jtx{padding-bottom:12px;flex:1;min-width:0}.jst:last-child .jtx{padding-bottom:0}
+.jtx>span{display:block;margin-top:1px}
 .jtx small{display:block;font-size:12px;color:var(--muted);font-weight:600}.jtx b{font-size:20px;font-variant-numeric:tabular-nums}.jtx span{font-size:13px;color:var(--muted)}
 .jhist{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
 .jh{display:flex;align-items:center;gap:10px;font-size:13px}.jh>span:first-child{color:var(--muted);width:46px;flex-shrink:0}
