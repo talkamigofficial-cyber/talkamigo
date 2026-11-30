@@ -25,7 +25,7 @@ def go(): out.append(str(q(f"select (start_teacher_payout('{T}')).amount_minor a
 th=[threading.Thread(target=go) for _ in range(4)]; [x.start() for x in th]; [x.join() for x in th]
 t('4 payouts at once -> exactly 1 (147)', sum("'a': 147" in o for o in out), '1')
 t('balance now 0', as_user(T,"select my_earnings()->>'available' as a;"), "'a': '0'")
-t('teacher not listed while a payout is in progress', q("select * from teachers_to_pay();"), '[]')
+t('teacher not listed while a payout is in progress', q(f"select count(*) as n from teachers_to_pay() x where x='{T}';"), "'n': 0")
 t('students cannot call the server-only function', as_user(T,f"select start_teacher_payout('{T}');"), 'permission denied')
 q(f"update app_config set value='false' where key='test_payments_on';")
 t('fake sales blocked once test mode is off', as_user(T,"select simulate_lesson_sale();"), 'test_payments_off')

@@ -9,7 +9,7 @@ insert into public.app_config (key, value) values
   ('vat_pct_estimate',             '20'),
   ('lesson_price_minor',           '99'),
   ('teacher_earning_hold_days',    '0'),      -- test: 0. Live: hold for store refunds (e.g. 14)
-  ('teacher_payout_min_minor',     '50'),     -- smallest automatic payout (test: 50 = €0.50)
+  ('teacher_payout_min_minor',     '1'),      -- smallest payout in cents/pence (test: 1; live: e.g. 100)
   ('test_payments_on',             'true')    -- switch OFF before real money
 on conflict (key) do nothing;
 
@@ -101,6 +101,7 @@ language sql stable security definer set search_path = public as $$
     'sold',      (select count(*) from lesson_purchases where teacher_id = auth.uid() and status = 'paid'),
     'paid_out',  coalesce((select sum(amount_minor) from teacher_payouts where teacher_id = auth.uid() and status in ('sent','paid')), 0),
     'test',      coalesce((cfg('test_payments_on'))::boolean, false),
+    'min',       (cfg('teacher_payout_min_minor'))::bigint,
     'payouts',   coalesce((select jsonb_agg(jsonb_build_object('amount', amount_minor, 'currency', currency, 'status', status, 'at', created_at) order by created_at desc)
                            from (select * from teacher_payouts where teacher_id = auth.uid() order by created_at desc limit 5) x), '[]'::jsonb))
 $$;

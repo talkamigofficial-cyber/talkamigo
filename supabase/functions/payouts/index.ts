@@ -143,8 +143,10 @@ Deno.serve(async (req) => {
       if (!STRIPE.startsWith('sk_test_') && !STRIPE.startsWith('rk_test_')) return json({ error: 'test_only' }, 403);
       const cur = String(body.currency || 'eur').toLowerCase();
       if (!['eur', 'gbp', 'chf'].includes(cur)) return json({ error: 'bad_currency' }, 400);
-      const ch = await stripe('/charges', { amount: '5000', currency: cur, source: 'tok_bypassPending', description: 'TalkAmigo test top-up' });
-      return json({ ok: true, amount_minor: ch.amount, currency: ch.currency });
+      // Payment Intents with Stripe's test card whose money is available at once (the old Charges method is retired)
+      const pi = await stripe('/payment_intents', { amount: '5000', currency: cur, payment_method: 'pm_card_bypassPending', 'payment_method_types[]': 'card', confirm: 'true', description: 'TalkAmigo test top-up' }, 'POST', 'topup-' + uid + '-' + Math.floor(Date.now() / 60000));
+      if (pi.status !== 'succeeded') return json({ error: 'topup_' + pi.status }, 400);
+      return json({ ok: true, amount_minor: pi.amount, currency: pi.currency });
     }
 
     if (body.action === 'schedule') {
@@ -204,5 +206,5 @@ Deno.serve(async (req) => {
       return json({ ok: true, back_to_review: true });
     }
     return json({ error: 'unknown_action' }, 400);
-  } catch (e) { console.error('payouts', (e as Error).message); return json({ error: (e as Error).message }, 500); }
+  } catch (e) { console.error('payouts', (e as Error).message); return json({ error: (e as Error).message }, /^stripe:/.test((e as Error).message) ? 502 : 500); }
 });
