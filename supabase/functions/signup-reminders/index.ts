@@ -70,14 +70,15 @@ Deno.serve(async (req) => {
   for (const p of people) {
     const lang = COPY[p.lang] ? p.lang : 'en', c = COPY[lang], isLast = p.sent_count >= 1;
     const stopUrl = `${SB}/functions/v1/signup-reminders?u=${p.user_id}&t=${await sign(p.user_id)}&l=${lang}`;
+    // record it first: if anything fails after this, the person is never emailed twice in a row
+    const rec = await db('/rest/v1/signup_reminders', { method: 'POST', body: JSON.stringify({ user_id: p.user_id, sent_count: p.sent_count + 1, last_sent_at: new Date().toISOString() }) });
+    if (!rec.ok) { console.error('signup-reminders: could not record', p.user_id, await rec.text()); continue; }
     const mail = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST', headers: { 'api-key': env('BREVO_API_KEY'), 'Content-Type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({ sender: { name: 'TalkAmigo', email: env('SENDER_EMAIL') }, to: [{ email: p.email }], subject: c.subject, htmlContent: html(c, lang === 'ar', isLast, stopUrl), headers: { 'List-Unsubscribe': `<${stopUrl}>` } }),
     });
-    if (mail.ok) {
-      sent++;
-      await db('/rest/v1/signup_reminders', { method: 'POST', body: JSON.stringify({ user_id: p.user_id, sent_count: p.sent_count + 1, last_sent_at: new Date().toISOString() }) });
-    }
+    if (mail.ok) sent++;
+    else await db('/rest/v1/signup_reminders', { method: 'POST', body: JSON.stringify({ user_id: p.user_id, sent_count: p.sent_count, last_sent_at: null }) });
   }
   return Response.json({ checked: people.length, sent });
 });

@@ -3,7 +3,9 @@
 //   {action:"onboard"}            → creates their Stripe Express account if needed, returns Stripe's hosted page URL
 //   {action:"status"}             → refreshes and returns their payout account status
 //   {action:"cashout", diamonds}  → checks every rule, locks the Diamonds, files the cash-out for the team's review
-//   {action:"approve", id}        → TEAM ONLY: sends the money (Stripe transfer, idempotent)
+//   {action:"schedule", interval, anchor} → daily / weekly (monday…friday) / monthly (1–31): when Stripe pays their bank
+//   {action:"approve", id}        → TEAM ONLY: claims the cash-out, then sends the money (Stripe transfer, idempotent)
+//   {action:"retry", id}          → TEAM ONLY: finishes a cash-out whose transfer result was unknown
 // GET ?back=1 is the page Stripe returns to ("You can go back to TalkAmigo").
 // Secrets: STRIPE_SECRET_KEY (founder adds it). SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are automatic.
 const env = (k: string) => Deno.env.get(k) ?? '';
@@ -83,44 +85,77 @@ Deno.serve(async (req) => {
       if (!acct) return json({ account: null });
       const st = await v2Status(acct.stripe_account_id);
       acct = (await db('/rest/v1/payout_accounts?user_id=eq.' + uid, { method: 'PATCH', body: JSON.stringify({ ...st, updated_at: new Date().toISOString() }) }))[0];
-      return json({ account: { payouts_enabled: acct.payouts_enabled, details_submitted: acct.details_submitted, country: acct.country } });
+      return json({ account: { payouts_enabled: acct.payouts_enabled, details_submitted: acct.details_submitted, country: acct.country, payout_interval: acct.payout_interval, payout_anchor: acct.payout_anchor } });
     }
 
     if (body.action === 'cashout') {
+      // every rule is checked inside one locked database transaction (no double-spend when tapped several times)
       const want = Math.floor(Number(body.diamonds) || 0);
-      const birth = (await db('/rest/v1/profile_private?id=eq.' + uid + '&select=birthdate'))[0];
-      const age = birth ? Math.floor((Date.now() - Date.parse(birth.birthdate)) / 31557600000) : 0;
-      if (age < 18) return json({ error: 'under_age' }, 400);
-      if (!acct || !acct.payouts_enabled) return json({ error: 'payout_account_not_ready' }, 400);
-      const cur = CUR[acct.country] || 'eur';
-      const tiers: [number, number][] = ((await cfg('cashout_tiers')) || {})[cur] || [];
-      const tier = tiers.find((t) => t[0] === want);
-      if (!tier) return json({ error: 'bad_tier' }, 400);
-      const since = new Date(); since.setUTCDate(1); since.setUTCHours(0, 0, 0, 0);
-      const done = await db('/rest/v1/cash_outs?user_id=eq.' + uid + '&status=neq.cancelled&status=neq.failed&created_at=gte.' + since.toISOString() + '&select=id');
-      if (done.length >= Number((await cfg('cashouts_per_month')) || 2)) return json({ error: 'monthly_limit' }, 400);
-      const rows = await db('/rest/v1/currency_transactions?user_id=eq.' + uid + '&currency=eq.diamonds&select=amount,available_at');
-      const now = Date.now(); const avail = rows.reduce((s: number, r: { amount: number; available_at: string }) => s + (r.amount < 0 || Date.parse(r.available_at) <= now ? r.amount : 0), 0);
-      if (avail < want) return json({ error: 'not_enough_available', available: avail }, 400);
-      const co = (await db('/rest/v1/cash_outs', { method: 'POST', body: JSON.stringify({ user_id: uid, diamonds: want, amount_minor: tier[1] * 1, currency: cur, status: 'review' }) }))[0];
-      await db('/rest/v1/currency_transactions', { method: 'POST', body: JSON.stringify({ user_id: uid, currency: 'diamonds', amount: -want, kind: 'cashout', ref: co.id, idempotency_key: 'cashout:' + co.id }) });
-      return json({ cash_out: { id: co.id, status: co.status, amount_minor: co.amount_minor, currency: co.currency } });
+      try {
+        const co = await db('/rest/v1/rpc/request_cashout', { method: 'POST', body: JSON.stringify({ p_uid: uid, p_diamonds: want }) });
+        return json({ cash_out: { id: co.id, status: co.status, amount_minor: co.amount_minor, currency: co.currency } });
+      } catch (e) {
+        const m = (String((e as Error).message).match(/under_age|payout_account_not_ready|country_not_supported|bad_tier|monthly_limit|not_enough_available/) || [])[0];
+        if (m) return json({ error: m }, 400);
+        throw e;
+      }
+    }
+
+    if (body.action === 'schedule') {
+      // when Stripe pays this person's bank: daily, weekly (on a weekday) or monthly (on a day of the month)
+      if (!acct) return json({ error: 'payout_account_not_ready' }, 400);
+      const iv = String(body.interval || '');
+      const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
+      if (!['daily', 'weekly', 'monthly'].includes(iv)) return json({ error: 'bad_interval' }, 400);
+      let anchor: string | null = null;
+      const p: Record<string, string> = { 'settings[payouts][schedule][interval]': iv };
+      if (iv === 'daily') p['settings[payouts][schedule][delay_days]'] = 'minimum';
+      if (iv === 'weekly') { anchor = days.includes(String(body.anchor)) ? String(body.anchor) : 'friday'; p['settings[payouts][schedule][weekly_anchor]'] = anchor; }
+      if (iv === 'monthly') { const d = Math.min(31, Math.max(1, Math.floor(Number(body.anchor) || 1))); anchor = String(d); p['settings[payouts][schedule][monthly_anchor]'] = anchor; }
+      await stripe('/accounts/' + acct.stripe_account_id, p);
+      await db('/rest/v1/payout_accounts?user_id=eq.' + uid, { method: 'PATCH', body: JSON.stringify({ payout_interval: iv, payout_anchor: anchor, updated_at: new Date().toISOString() }) });
+      return json({ schedule: { interval: iv, anchor } });
     }
 
     if (body.action === 'approve') {
       if (!['team', 'admin'].includes(prof.role)) return json({ error: 'team_only' }, 403);
-      const co = (await db('/rest/v1/cash_outs?id=eq.' + body.id + '&select=*'))[0];
-      if (!co || co.status !== 'review') return json({ error: 'not_in_review' }, 400);
+      const id = String(body.id || '');
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'bad_id' }, 400);
+      // 1. claim it (only one approval can go through; re-checks the balance; you can't approve your own)
+      let co;
+      try { co = await db('/rest/v1/rpc/claim_cashout', { method: 'POST', body: JSON.stringify({ p_id: id, p_team: uid }) }); }
+      catch (e) { const m = (String((e as Error).message).match(/not_in_review|not_your_own|payout_account_not_ready|negative_balance/) || [])[0]; if (m) return json({ error: m }, 400); throw e; }
       const pa = (await db('/rest/v1/payout_accounts?user_id=eq.' + co.user_id + '&select=*'))[0];
-      try {
-        const tr = await stripe('/transfers', { amount: String(co.amount_minor), currency: co.currency, destination: pa.stripe_account_id, 'metadata[cash_out]': co.id }, 'POST', 'transfer-' + co.id);
-        await db('/rest/v1/cash_outs?id=eq.' + co.id, { method: 'PATCH', body: JSON.stringify({ status: 'sent', stripe_transfer_id: tr.id, updated_at: new Date().toISOString() }) });
+      // 2. send the money. Diamonds go back ONLY when Stripe clearly refused (4xx). If we don't know (network / 5xx),
+      //    the cash-out stays "sending" for the team to check in Stripe — never paid twice.
+      const r = await fetch('https://api.stripe.com/v1/transfers', { method: 'POST', headers: { Authorization: 'Bearer ' + STRIPE, 'Content-Type': 'application/x-www-form-urlencoded', 'Idempotency-Key': 'transfer-' + co.id },
+        body: new URLSearchParams({ amount: String(co.amount_minor), currency: co.currency, destination: pa.stripe_account_id, transfer_group: 'cashout_' + co.id, 'metadata[cash_out]': co.id }) }).catch(() => null);
+      const tr = r ? await r.json().catch(() => null) : null;
+      if (r && r.ok && tr?.id) {
+        await db('/rest/v1/cash_outs?id=eq.' + co.id, { method: 'PATCH', body: JSON.stringify({ status: 'sent', stripe_transfer_id: tr.id, updated_at: new Date().toISOString() }) })
+          .catch((e) => console.error('payouts: transfer ' + tr.id + ' sent but status not saved for ' + co.id, (e as Error).message));
         return json({ ok: true, transfer: tr.id });
-      } catch (e) {
-        await db('/rest/v1/cash_outs?id=eq.' + co.id, { method: 'PATCH', body: JSON.stringify({ status: 'failed', failure: String((e as Error).message).slice(0, 200), updated_at: new Date().toISOString() }) });
-        await db('/rest/v1/currency_transactions', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify({ user_id: co.user_id, currency: 'diamonds', amount: co.diamonds, kind: 'cashout_return', ref: co.id, idempotency_key: 'cashout_return:' + co.id }) });
-        return json({ error: (e as Error).message }, 502);
       }
+      if (r && r.status >= 400 && r.status < 500) {
+        await db('/rest/v1/cash_outs?id=eq.' + co.id, { method: 'PATCH', body: JSON.stringify({ status: 'failed', failure: String(tr?.error?.message || r.status).slice(0, 200), updated_at: new Date().toISOString() }) });
+        await db('/rest/v1/currency_transactions?on_conflict=idempotency_key', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ user_id: co.user_id, currency: 'diamonds', amount: co.diamonds, kind: 'cashout_return', ref: co.id, idempotency_key: 'cashout_return:' + co.id }) });
+        return json({ error: tr?.error?.message || 'transfer_refused' }, 502);
+      }
+      await db('/rest/v1/cash_outs?id=eq.' + co.id, { method: 'PATCH', body: JSON.stringify({ failure: 'unknown result: check transfer_group cashout_' + co.id + ' in Stripe', updated_at: new Date().toISOString() }) }).catch(() => {});
+      return json({ error: 'unknown_result', cash_out: co.id }, 502);
+    }
+
+    if (body.action === 'retry') {
+      // TEAM ONLY: a cash-out stuck in "sending" (unknown result) — look it up in Stripe and finish it
+      if (!['team', 'admin'].includes(prof.role)) return json({ error: 'team_only' }, 403);
+      const id = String(body.id || ''); if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'bad_id' }, 400);
+      const co = (await db('/rest/v1/cash_outs?id=eq.' + id + '&select=*'))[0];
+      if (!co || co.status !== 'sending') return json({ error: 'not_sending' }, 400);
+      const list = await stripe('/transfers?transfer_group=cashout_' + co.id + '&limit=1', {}, 'GET');
+      const tr = list.data?.[0];
+      if (tr) { await db('/rest/v1/cash_outs?id=eq.' + co.id, { method: 'PATCH', body: JSON.stringify({ status: 'sent', stripe_transfer_id: tr.id, failure: null, updated_at: new Date().toISOString() }) }); return json({ ok: true, transfer: tr.id }); }
+      await db('/rest/v1/cash_outs?id=eq.' + co.id, { method: 'PATCH', body: JSON.stringify({ status: 'review', updated_at: new Date().toISOString() }) });
+      return json({ ok: true, back_to_review: true });
     }
     return json({ error: 'unknown_action' }, 400);
   } catch (e) { console.error('payouts', (e as Error).message); return json({ error: (e as Error).message }, 500); }
