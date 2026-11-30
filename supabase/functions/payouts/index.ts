@@ -20,6 +20,18 @@ const stripe = async (path: string, params: Record<string, string> = {}, method 
   const r = await fetch('https://api.stripe.com/v1' + path, { method, headers: { Authorization: 'Bearer ' + STRIPE, 'Content-Type': 'application/x-www-form-urlencoded', ...(idem ? { 'Idempotency-Key': idem } : {}) }, body: method === 'GET' ? undefined : new URLSearchParams(params) });
   const j = await r.json(); if (!r.ok) throw new Error('stripe: ' + (j.error?.message || r.status)); return j;
 };
+const stripe2 = async (path: string, body?: unknown, method = 'POST', idem?: string) => {
+  const r = await fetch('https://api.stripe.com/v2' + path, { method, headers: { Authorization: 'Bearer ' + STRIPE, 'Content-Type': 'application/json', 'Stripe-Version': '2025-11-17.preview', ...(idem ? { 'Idempotency-Key': idem } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const j = await r.json(); if (!r.ok) throw new Error('stripe: ' + (j.error?.message || r.status)); return j;
+};
+// Stripe Accounts v2: is this recipient account able to receive transfers / be paid out?
+const v2Status = async (id: string) => {
+  const a = await stripe2('/core/accounts/' + id + '?include=configuration.recipient&include=requirements', undefined, 'GET');
+  const sb = a.configuration?.recipient?.capabilities?.stripe_balance || {};
+  const ready = sb.stripe_transfers?.status === 'active';
+  const due = (a.requirements?.entries || []).filter((e: { minimum_deadline?: { status?: string } }) => ['currently_due', 'past_due'].includes(e.minimum_deadline?.status || '')).length;
+  return { payouts_enabled: ready && sb.payouts?.status === 'active', details_submitted: ready || due === 0 };
+};
 const CUR: Record<string, string> = { GB: 'gbp', CH: 'chf' };
 
 Deno.serve(async (req) => {
@@ -45,18 +57,22 @@ Deno.serve(async (req) => {
       const countries: string[] = (await cfg('cashout_countries')) || [];
       if (!countries.includes(prof.country_code)) return json({ error: 'country_not_supported' }, 400);
       if (!acct) {
-        const a = await stripe('/accounts', { type: 'express', country: prof.country_code, email: user.email || '', 'capabilities[transfers][requested]': 'true', 'business_type': 'individual', 'metadata[talkamigo_user]': uid }, 'POST', 'acct-' + uid);
+        // Stripe Accounts v2: an Express "recipient" account (Stripe collects ID & bank details on its own page)
+        const a = await stripe2('/core/accounts', { contact_email: user.email || undefined, display_name: prof.display_name, dashboard: 'express',
+          identity: { country: prof.country_code.toLowerCase(), entity_type: 'individual' },
+          configuration: { recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true }, payouts: { requested: true } } } } },
+          defaults: { responsibilities: { fees_collector: 'application', losses_collector: 'application' } }, metadata: { talkamigo_user: uid } }, 'POST', 'acct-v2-' + uid);
         acct = (await db('/rest/v1/payout_accounts', { method: 'POST', body: JSON.stringify({ user_id: uid, stripe_account_id: a.id, country: prof.country_code }) }))[0];
       }
       const back = SB + '/functions/v1/payouts?back=1';
-      const link = await stripe('/account_links', { account: acct.stripe_account_id, type: 'account_onboarding', refresh_url: back, return_url: back });
+      const link = await stripe2('/core/account_links', { account: acct.stripe_account_id, use_case: { type: 'account_onboarding', account_onboarding: { configurations: ['recipient'], refresh_url: back, return_url: back } } });
       return json({ url: link.url });
     }
 
     if (body.action === 'status') {
       if (!acct) return json({ account: null });
-      const a = await stripe('/accounts/' + acct.stripe_account_id, {}, 'GET');
-      acct = (await db('/rest/v1/payout_accounts?user_id=eq.' + uid, { method: 'PATCH', body: JSON.stringify({ details_submitted: !!a.details_submitted, payouts_enabled: !!a.payouts_enabled, updated_at: new Date().toISOString() }) }))[0];
+      const st = await v2Status(acct.stripe_account_id);
+      acct = (await db('/rest/v1/payout_accounts?user_id=eq.' + uid, { method: 'PATCH', body: JSON.stringify({ ...st, updated_at: new Date().toISOString() }) }))[0];
       return json({ account: { payouts_enabled: acct.payouts_enabled, details_submitted: acct.details_submitted, country: acct.country } });
     }
 
