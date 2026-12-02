@@ -1,0 +1,67 @@
+# TalkAmigo — Admin register (rule 11, founder 2 Dec 2026)
+
+The app and the admin website grow together. **Before** a feature is built, it gets a row here. Routine changes (prices, limits, texts, switches, approvals, banners) must never need a code change: they live in `app_config` or the admin website. The server side the admin website needs (tables, functions, audit) is built **with** the feature, even if the admin screen comes later.
+
+## The checklist (answer each for every feature)
+| # | Question | Where it lives |
+|---|---|---|
+| 1 | **Permissions** — who on the team can see / change / approve it? (`team`, `admin`; later finer roles) | `profiles.role`, `is_team()`, RLS |
+| 2 | **Remote configuration** — which numbers, texts or switches might change? | `app_config` (every change is audited) |
+| 3 | **Analytics** — which events tell us it works? | event list below (PostHog when added) |
+| 4 | **Moderation** — can people post, upload or say something here? How is it reported, checked, removed? | reports + review queue |
+| 5 | **Security** — what does the server enforce? (age, plan, teacher, blocks, rate limits, money rules) | RLS, `SECURITY DEFINER` functions |
+| 6 | **Audit log** — which team or money actions must be traceable? | `admin_audit_log` (written by database triggers) |
+| 7 | **Operations** — what does the team handle day to day? (queues, retries, refunds, support, exports) | admin website pages |
+
+## Foundation (built 2 Dec 2026)
+- `admin_audit_log`: who (person or server), what, which record, before → after, when. Written **only** by database triggers, so no app or function can skip it; nobody (not even the team) can edit or delete history. Team can read it.
+- Already logged automatically: every `app_config` change · staff role, teacher status and plan changes on profiles · every cash-out and teacher payout created or changing status.
+- `is_team()`: one server check for "is this person staff" used by policies and functions.
+
+## Register of what exists today
+✅ ready on the server · 🟡 partly · ❌ missing (to do, with its roadmap step)
+
+### Accounts, sign-up, profiles (step 2)
+- Permissions: team can see any profile, change role / teacher / plan (logged). Admin screen: user search, profile view, ban/suspend ❌ (step 8).
+- Remote config ✅ `min_age`, `signup_reminder_hours`, `signup_reminders_on`. ❌ reminder email texts are in the function code → move to `app_config` (editable in admin).
+- Analytics ❌ events: `signup_started`, `signup_step` (step name), `signup_finished`, `found_us` (source), `login` (method).
+- Moderation 🟡 display-name rule (no links/emails/numbers) on the server ✅. **Profile photos go public at once with no check ❌** → automatic image check + review queue before public (brief section 8). Priority before real users.
+- Security ✅ 18+, fixed country/gender/birthday, private fields hidden, unfinished accounts invisible, own-folder photos.
+- Audit ✅ role/teacher/plan changes. ❌ team edits of a user's profile (when admin can edit) must call the audit.
+- Operations ❌ unfinished sign-ups list, reminder log (`signup_reminders`), "resend reminder", data export / delete account requests.
+
+### Lesson earnings & teacher payouts (step 7, fake money)
+- Permissions ✅ teacher sees own; team runs `approve` / `retry` (server checks `role`).
+- Remote config ✅ `teacher_share_pct`, `store_fee_pct`, `vat_pct_estimate`, `lesson_price_minor`, `teacher_earning_hold_days`, `teacher_payout_min_minor`, `earnings_currency`, `test_payments_on`. ❌ the euro-country list for the "Stripe converts" note is in the app → `app_config`.
+- Analytics ❌ `lesson_sold`, `teacher_payout_sent/failed`, `stripe_details_needed`.
+- Security ✅ locked payouts, one at a time, idempotent, fake sales only in test mode.
+- Audit ✅ every payout created / status change; settings changes.
+- Operations ❌ **Money page** (see IDEAS.md): per-teacher owed / sent / in Stripe / next payday / Stripe needs details; totals; low-balance warning; retry stuck payouts.
+
+### Diamond cash-outs (step 6)
+- Remote config ✅ `cashout_tiers`, `cashout_countries`, `cashouts_per_month`, `diamond_hold_days`, `cashout_auto_approve_minor`.
+- Security ✅ locked request, hold, monthly limit, 18+, team can't approve their own, balance re-checked.
+- Audit ✅ created / status changes.
+- Operations ❌ approval queue page (server `approve` exists), fraud flags.
+
+### Teacher applications (step 7)
+- ❌ today the approval lives only on the phone (beta tools). Needs a server table `teacher_applications` (status, documents checked, reviewer, reason), approve / ask for more / decline actions (audited), and the admin review queue.
+
+### Chats, rooms, Flicks, gifts (steps 3–6, not on the server yet)
+- When each moves to the server: reports table + review queue, content removal (audited), user mute/ban, rate limits in `app_config`, analytics events.
+
+### Content managed from the admin website (brief section 4) ❌
+- Banners, TalkAmigo Team messages, promo screens, gift catalogue, boost prices, sounds library: tables + admin pages so none of it needs an app update.
+- App texts / translations: today built into the app; later an override table so a wording fix doesn't need a release.
+
+## Feature template (copy into each `/docs/features/*.md`)
+```
+### Admin check
+- Permissions:
+- Remote config (app_config keys):
+- Analytics events:
+- Moderation:
+- Security (server-enforced):
+- Audit log:
+- Operations (admin pages / queues):
+```
