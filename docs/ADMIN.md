@@ -18,6 +18,11 @@ The app and the admin website grow together. **Before** a feature is built, it g
 - Already logged automatically: every `app_config` change · staff role, teacher status and plan changes on profiles · every cash-out and teacher payout created or changing status.
 - `is_team()`: one server check for "is this person staff" used by policies and functions.
 
+## Admin website foundation (built 2 Dec 2026) — see `docs/features/admin-foundation.md`
+- `admin/` folder: private website (sign-in by email code, Overview, Users, App settings, Team & roles, Audit log).
+- `staff` + `admin_roles` + `has_perm()`: finer roles (owner, admin, finance, moderator, support, editor, translator, analyst). Every new admin function starts with `perform need_perm('area.action')`.
+- Build order after the foundation: 1 Money (cash-out queue, teacher payouts, Stripe balance) · 2 Users (profile view, suspend, plan/teacher changes) · 3 Teacher applications · 4 Public website + content management (pages, blog, legal, media, menus, enquiries) · 5 Plans, offers, banners shared with the app · 6 Moderation · 7 Analytics. Sections that depend on app features not on the server yet (chats, rooms, Flicks, gifts, subscriptions) get their admin page when that feature is built.
+
 ## Register of what exists today
 ✅ ready on the server · 🟡 partly · ❌ missing (to do, with its roadmap step)
 

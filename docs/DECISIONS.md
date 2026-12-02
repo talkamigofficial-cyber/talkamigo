@@ -220,3 +220,10 @@ Date · decision · why. Newest at the bottom.
 - Shared information (plans, benefits, offers, banners) lives in one set of tables read by both the app and the website.
 - `admin_audit_log` and `is_team()` (migration 0014, same day, entry above) are the starting point for the admin site's audit log and staff checks; the admin register is `docs/ADMIN.md`.
 - Still to decide (founder): hosting for admin and website, website analytics, build order. Nothing is built until the full admin requirements have arrived and the plan is approved.
+
+## 2 Dec 2026 — Admin website foundation built
+- Founder: build, connect, test and prepare the private admin site; choose the simplest, most secure and cheapest setup; ask only for permissions, payments or manual steps.
+- Chosen: **a static website (Vite + React) in `admin/`** instead of Next.js. Why: it needs no server of its own and holds no secret key (all checks are in the database), so it can be hosted free almost anywhere and there is less to attack or maintain. Next.js stays the plan for the public website, where search engines matter.
+- Staff are listed by email in a `staff` table with named roles and permissions (migration 0015); `profiles.role` follows it. The first owner of each environment is added by hand in the database (no email in Git).
+- Sign-in: the same Supabase email code as the app. Session ends with the browser tab or after 30 minutes idle.
+- Hosting, the production backend and two-step sign-in are still to approve with the founder.
