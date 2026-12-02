@@ -44,3 +44,4 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; } textarea.pros
 pre.break { white-space: pre-wrap; max-height: 260px; overflow: auto; }
 table.plain { width: 100%; min-width: 0; } table.plain td { padding: 5px 0; border: 0; } .right { text-align: right; }
 ol.steps { padding-left: 20px; } ol.steps li { margin-bottom: 12px; } img.qr { background: #fff; border-radius: 12px; padding: 8px; margin: 8px 0; }
+a.tile.link { text-decoration: none; color: inherit; } a.tile.link:hover { border-color: var(--brand); }

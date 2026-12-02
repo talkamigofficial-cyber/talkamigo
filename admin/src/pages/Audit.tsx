@@ -3,7 +3,7 @@ import { explain, rpc } from '../api';
 import { Notice, Page, useLoad, when } from '../ui';
 
 type Line = { id: number; at: string; actor_kind: string; action: string; target: string | null; before: unknown; after: unknown; actor_name: string | null };
-const FILTERS: [string, string][] = [['', 'Everything'], ['admin.', 'Sign-ins'], ['staff.', 'Team changes'], ['app_config.', 'Settings'], ['profile.', 'Account powers'], ['cash_outs.', 'Cash-outs'], ['teacher_payouts.', 'Teacher payouts']];
+const FILTERS: [string, string][] = [['', 'Everything'], ['admin.', 'Sign-ins'], ['staff.', 'Team changes'], ['app_config.', 'Settings'], ['profile.', 'Account powers'], ['cash_outs.', 'Cash-outs'], ['teacher_payouts.', 'Teacher payouts'], ['user.', 'Suspensions'], ['report.', 'Reports'], ['website.', 'Website'], ['gifts.', 'Gifts'], ['coin_packs.', 'Coin packs'], ['plans.', 'Plans']];
 const WHO: Record<string, string> = { server: 'Server', team: 'Team', user: 'User' };
 const j = (v: unknown) => (v == null ? '' : JSON.stringify(v));
 
