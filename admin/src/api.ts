@@ -33,6 +33,9 @@ const MESSAGES: Record<string, string> = {
   no_change: 'That is already the current value.',
   bad_days: 'Choose between 1 and 3650 days.',
   not_configured: 'Stripe is not connected on this backend.',
+  not_open: 'This report has already been decided. Refresh the page.',
+  not_found: 'That no longer exists. Refresh the page.',
+  too_big: 'That is too large to save.',
   staff_email_check: 'That email address does not look right.',
 };
 export function explain(e: unknown): string {

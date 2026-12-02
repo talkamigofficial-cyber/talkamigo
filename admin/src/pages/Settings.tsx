@@ -26,6 +26,13 @@ const ABOUT: Record<string, [group: string, label: string, help: string]> = {
   teacher_earning_hold_days: ['Lesson earnings', 'Days earnings are on hold', ''],
   teacher_payout_min_minor: ['Lesson earnings', 'Smallest payout (cents)', ''],
   earnings_currency: ['Lesson earnings', 'Earnings currency', ''],
+  diamond_rate_pct: ['Gifts and boosts', 'Diamonds per gift (%)', "Share of a gift's coins the receiver gets as Diamonds."],
+  gift_daily_limit_coins: ['Gifts and boosts', 'Daily gift limit (coins)', 'Per sender.'],
+  gift_confirm_from_coins: ['Gifts and boosts', 'Ask "are you sure" from (coins)', ''],
+  gift_secure_from_coins: ['Gifts and boosts', 'Face ID / PIN from (coins)', ''],
+  boost_prices: ['Gifts and boosts', 'Boost prices and lengths', 'Coins and minutes for each boost.'],
+  room_daily_seconds_standard: ['Rooms', 'Room time per day, Standard (seconds)', '10800 = 3 hours. Plus and Infinity have no limit.'],
+  stage_seats: ['Rooms', 'Seats on stage by plan', ''],
   test_payments_on: ['Lesson earnings', 'Test payments (fake money)', 'Must be off before real money.'],
 };
 const MONEY_GROUPS = ['Diamond cash-outs', 'Lesson earnings'];

@@ -8,6 +8,9 @@ import { Overview } from './pages/Overview';
 import { Users } from './pages/Users';
 import { UserDetail } from './pages/UserDetail';
 import { Money } from './pages/Money';
+import { Catalogue } from './pages/Catalogue';
+import { Reports } from './pages/Reports';
+import { Website } from './pages/Website';
 import { Settings } from './pages/Settings';
 import { Team } from './pages/Team';
 import { Audit } from './pages/Audit';
@@ -18,6 +21,9 @@ const PAGES = [
   { path: '', label: 'Overview', perm: null, el: (me: Me) => <Overview me={me} /> },
   { path: 'users', label: 'Users', perm: 'users.read', el: () => <Users /> },
   { path: 'money', label: 'Money', perm: 'money.read', el: (me: Me) => <Money me={me} /> },
+  { path: 'reports', label: 'Reports', perm: 'moderation.read', el: (me: Me) => <Reports me={me} /> },
+  { path: 'catalogue', label: 'Plans, gifts & coins', perm: 'config.read', el: (me: Me) => <Catalogue me={me} /> },
+  { path: 'website', label: 'Website', perm: 'website.read', el: (me: Me) => <Website me={me} /> },
   { path: 'settings', label: 'App settings', perm: 'config.read', el: (me: Me) => <Settings me={me} /> },
   { path: 'team', label: 'Team & roles', perm: 'staff.manage', el: () => <Team /> },
   { path: 'audit', label: 'Audit log', perm: 'audit.read', el: () => <Audit /> },

@@ -78,3 +78,6 @@ The app and the admin website grow together. **Before** a feature is built, it g
 | Teacher earnings | `money.read` | share, hold, currency in `app_config` | owed / ready / sent per teacher | — | payouts logged | automatic; problems flagged per teacher |
 | Suspending accounts | `users.write` or `moderation.act` | — | — | reason required, history on the user page | `user.suspended` / `user.unsuspended` | Users → person → Suspend / Lift |
 | Plan / teacher by hand | `users.write` (owner, admin) | — | — | reason required | `profile.*` + reason | Users → person |
+| Gifts, coin packs, plans | see `config.read`; change `config.write` (owner, admin) | everything (shared tables + `app_config`) | — (needs the app to send gifts first) | — | `gifts.*`, `coin_packs.*`, `plans.*` | Plans, gifts & coins page |
+| Reports | `moderation.read` / `moderation.act` | reasons list is fixed on the server | queue size by status | the queue itself; urgent first | `report.actioned` / `report.dismissed` | Reports page → person's page to suspend |
+| Website content | `website.read` / `edit` / `publish` / `translate` | all of it | — (visitor analytics not built) | — | `website.*`, `enquiry.*` | Website page: drafts, publish, versions, settings, pictures, enquiries |
