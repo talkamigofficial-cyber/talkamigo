@@ -1,6 +1,7 @@
 // Public website management: pages, news posts, legal texts and banners (draft → published, versions, scheduled publishing),
 // site-wide settings (maintenance mode, menu, footer, colours), pictures and contact-form enquiries.
 import { useState } from 'react';
+import { EmailBox } from '../email';
 import { can, explain, rpc, supabase, type Me } from '../api';
 import { SUPABASE_URL } from '../config';
 import { Confirm, Notice, Page, useLoad, when } from '../ui';
@@ -254,7 +255,7 @@ function Enquiries({ me, onChange }: { me: Me; onChange: () => unknown }) {
   const [status, setStatus] = useState('new');
   const { data, error, loading, reload } = useLoad(() => rpc<Enquiry[]>('admin_enquiries', { p_status: status }), [status]);
   const may = can(me, 'support.act') || can(me, 'website.edit');
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(''); const [done, setDone] = useState(''); const [writing, setWriting] = useState<Enquiry | null>(null);
   async function set(id: string, s: string) { setNote(''); try { await rpc('admin_enquiry_set', { p_id: id, p_status: s }); } catch (e) { setNote(explain(e)); } void reload(); void onChange(); }
   return (
     <>
@@ -264,10 +265,12 @@ function Enquiries({ me, onChange }: { me: Me; onChange: () => unknown }) {
         <thead><tr><th>From</th><th>Message</th><th>When</th><th></th></tr></thead>
         <tbody>
           {data?.map((e) => <tr key={e.id}><td><b>{e.name}</b><div className="small"><a href={'mailto:' + e.email}>{e.email}</a></div></td><td className="break">{e.topic && <b>{e.topic}: </b>}{e.message}</td><td>{when(e.created_at)}</td>
-            <td>{may && status === 'new' && <div className="row"><button className="btn small primary" onClick={() => set(e.id, 'answered')}>Mark answered</button><button className="btn small" onClick={() => set(e.id, 'closed')}>Close</button></div>}</td></tr>)}
+            <td>{may && status === 'new' && <div className="row">{can(me, 'support.act') && <button className="btn small primary" onClick={() => { setDone(''); setWriting(e); }}>Reply</button>}<button className="btn small" onClick={() => set(e.id, 'answered')}>Mark answered</button><button className="btn small" onClick={() => set(e.id, 'closed')}>Close</button></div>}</td></tr>)}
           {!loading && data?.length === 0 && <tr><td colSpan={4} className="empty">Nothing here.</td></tr>}
         </tbody></table></div>
-      <p className="muted small">Messages sent through the website's contact form. Reply from your own email; then mark it answered.</p>
+      <p className="muted small">Messages sent through the website's contact form. “Reply” sends a TalkAmigo email and marks the message answered.</p>
+      {done && <Notice kind="ok">{done}</Notice>}
+      {writing && <EmailBox to={{ enquiry: writing.id, name: writing.name, email: writing.email, start: 'reply' }} onClose={() => setWriting(null)} onSent={(text) => { setWriting(null); setDone(text); void reload(); void onChange(); }} />}
     </>
   );
 }

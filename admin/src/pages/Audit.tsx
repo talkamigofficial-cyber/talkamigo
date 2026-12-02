@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { explain, rpc } from '../api';
 import { Notice, Page, useLoad, when } from '../ui';
+import { Change, actionName, targetName } from '../words';
 
 type Line = { id: number; at: string; actor_kind: string; action: string; target: string | null; before: unknown; after: unknown; actor_name: string | null };
-const FILTERS: [string, string][] = [['', 'Everything'], ['admin.', 'Sign-ins'], ['staff.', 'Team changes'], ['app_config.', 'Settings'], ['profile.', 'Account powers'], ['cash_outs.', 'Cash-outs'], ['teacher_payouts.', 'Teacher payouts'], ['user.', 'Suspensions'], ['report.', 'Reports'], ['website.', 'Website'], ['gifts.', 'Gifts'], ['coin_packs.', 'Coin packs'], ['plans.', 'Plans']];
+const FILTERS: [string, string][] = [['', 'Everything'], ['admin.', 'Sign-ins'], ['staff.', 'Team changes'], ['app_config.', 'Settings'], ['profile.', 'Account powers'], ['cash_outs.', 'Cash-outs'], ['teacher_payouts.', 'Teacher payouts'], ['user.', 'Suspensions'], ['report.', 'Reports'], ['website.', 'Website'], ['email.', 'Emails'], ['gifts.', 'Gifts'], ['coin_packs.', 'Coin packs'], ['plans.', 'Plans']];
 const WHO: Record<string, string> = { server: 'Server', team: 'Team', user: 'User' };
-const j = (v: unknown) => (v == null ? '' : JSON.stringify(v));
 
 export function Audit() {
   const [filter, setFilter] = useState('');
@@ -30,15 +30,15 @@ export function Audit() {
       {(error || more.error) && <Notice>{error || more.error}</Notice>}
       <div className="tablewrap" aria-busy={loading}>
         <table>
-          <thead><tr><th>When</th><th>Who</th><th>What</th><th>On</th><th>Before → after</th></tr></thead>
+          <thead><tr><th>When</th><th>Who</th><th>What happened</th><th>About</th><th>Details</th></tr></thead>
           <tbody>
             {data?.map((l) => (
               <tr key={l.id}>
                 <td className="nowrap">{when(l.at)}</td>
                 <td>{l.actor_name ?? WHO[l.actor_kind] ?? l.actor_kind}{l.actor_name && <span className="muted"> · {WHO[l.actor_kind]}</span>}</td>
-                <td><code className="act">{l.action}</code></td>
-                <td className="break">{l.target ?? '—'}</td>
-                <td className="break">{l.before != null || l.after != null ? <code>{j(l.before)} → {j(l.after)}</code> : '—'}</td>
+                <td><b>{actionName(l.action)}</b></td>
+                <td className="break">{targetName(l.action, l.target)}</td>
+                <td className="break"><Change action={l.action} target={l.target} before={l.before} after={l.after} /></td>
               </tr>
             ))}
             {!loading && data?.length === 0 && <tr><td colSpan={5} className="empty">Nothing recorded for this filter yet.</td></tr>}

@@ -2,6 +2,9 @@
 import { useState } from 'react';
 import { can, explain, rpc, type Me } from '../api';
 import { Confirm, Notice, Page, num, money, useLoad, when } from '../ui';
+import { EmailBox, SentEmails } from '../email';
+import { Icon } from '../icons';
+import { Change, actionName } from '../words';
 
 type Detail = {
   id: string; email: string | null; created_at: string; last_sign_in_at: string | null; email_confirmed: boolean; sign_in_with: string[]; banned_until: string | null; is_staff: boolean;
@@ -26,6 +29,8 @@ export function UserDetail({ me, id }: { me: Me; id: string }) {
   const [note, setNote] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const maySuspend = can(me, 'users.write') || can(me, 'moderation.act');
   const mayEdit = can(me, 'users.write');
+  const mayEmail = can(me, 'support.act') || can(me, 'users.write') || can(me, 'moderation.act');
+  const [writing, setWriting] = useState(false); const [stamp, setStamp] = useState(0);
 
   async function run() {
     if (!ask || !u) return;
@@ -71,8 +76,9 @@ export function UserDetail({ me, id }: { me: Me; id: string }) {
             </dd>
             <dt>Plan</dt><dd>{p ? PLANS[p.plan] ?? p.plan : '—'}</dd>
           </dl>
-          {(maySuspend || mayEdit) && (
+          {(maySuspend || mayEdit || mayEmail) && (
             <div className="row wrap">
+              {mayEmail && u.email && <button className="btn small primary" onClick={() => { setNote(null); setWriting(true); }}><Icon name="mail" size={14} />Send an email</button>}
               {maySuspend && !u.is_staff && (active
                 ? <button className="btn small" onClick={() => setAsk({ kind: 'unsuspend' })}>Lift suspension</button>
                 : <button className="btn small danger" onClick={() => setAsk({ kind: 'suspend' })}>Suspend account</button>)}
@@ -126,10 +132,11 @@ export function UserDetail({ me, id }: { me: Me; id: string }) {
       <div className="tablewrap"><table>
         <thead><tr><th>When</th><th>Action</th><th>By</th><th>Details</th></tr></thead>
         <tbody>
-          {u.history.map((h, i) => <tr key={i}><td>{when(h.at)}</td><td><code>{h.action}</code></td><td>{h.who ?? '—'}</td><td className="muted small">{h.after ? JSON.stringify(h.after).slice(0, 160) : ''}</td></tr>)}
+          {u.history.map((h, i) => <tr key={i}><td>{when(h.at)}</td><td><b>{actionName(h.action)}</b></td><td>{h.who ?? '—'}</td><td className="small"><Change action={h.action} target={null} before={null} after={h.after} /></td></tr>)}
           {u.history.length === 0 && <tr><td colSpan={4} className="empty">Nothing yet.</td></tr>}
         </tbody></table></div>
 
+      <SentEmails user={id} stamp={stamp} />
       {ask?.kind === 'suspend' && (
         <Confirm title="Suspend this account?" confirmLabel="Suspend" danger busy={busy} onCancel={close} onConfirm={run}>
           <p>They are signed out everywhere, can't sign in, and disappear from other people's lists. Their Coins and Diamonds are kept.</p>
@@ -157,6 +164,8 @@ export function UserDetail({ me, id }: { me: Me; id: string }) {
           {why}
         </Confirm>
       )}
+      {writing && u.email && <EmailBox to={{ user: id, name: p?.display_name ?? null, email: u.email, start: !p?.signup_done ? 'finish_signup' : active ? 'suspended' : undefined }}
+        onClose={() => setWriting(false)} onSent={(text) => { setWriting(false); setNote({ kind: 'ok', text }); setStamp((n) => n + 1); void reload(); }} />}
     </Page>
   );
 }

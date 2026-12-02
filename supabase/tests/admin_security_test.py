@@ -43,11 +43,11 @@ for f in fns:
 # 2. a signed-in app user who is not on the team (even with a second step)
 for f in fns:
     res = as_user(IDS['outsider'], call(f))
-    t(f"non-staff refused: {f['n']}", (refused(res) and 'not_allowed' in why(res)) or (f['n'] in SOFT and not refused(res) and res[0]['r'] in (None, [], '')), res)
+    t(f"non-staff refused: {f['n']}", (refused(res) and ('not_allowed' in why(res) or 'permission denied for function' in why(res))) or (f['n'] in SOFT and not refused(res) and res[0]['r'] in (None, [], '')), res)
 # 3. staff (owner!) who only typed the email code: nothing works until the second step
 for f in fns:
     res = as_user(IDS['owner'], call(f), aal='aal1')
-    t(f"owner before second step refused: {f['n']}", (refused(res) and 'not_allowed' in why(res)) or f['n'] in SOFT, res)
+    t(f"owner before second step refused: {f['n']}", (refused(res) and ('not_allowed' in why(res) or 'permission denied for function' in why(res))) or f['n'] in SOFT, res)
 res = as_user(IDS['owner'], "select admin_two_step() as r", aal='aal1')
 t('owner before second step is told a second step is required', res[0]['r'] == {'enrolled': False, 'required': True, 'passed': False}, res)
 t('has_perm is false before the second step', as_user(IDS['owner'], "select has_perm('money.read') as r", aal='aal1')[0]['r'] is False)
@@ -126,7 +126,9 @@ for tbl in ['app_config', 'staff', 'currency_transactions', 'admin_audit_log', '
 t('no leftover table rights', q("select count(*) n from information_schema.role_table_grants where table_schema='public' and grantee in ('anon','authenticated') and privilege_type in ('TRUNCATE','REFERENCES','TRIGGER')")[0]['n'] == 0)
 t('every table has row-level security', q("select count(*) n from pg_class c where relnamespace='public'::regnamespace and relkind='r' and not relrowsecurity")[0]['n'] == 0)
 anon = [r['n'] for r in q("select p.oid::regprocedure::text n from pg_proc p where pronamespace='public'::regnamespace and has_function_privilege('anon', p.oid, 'execute') order by 1")]
-t('visitors can call only the two public-website functions', anon == ['site_enquiry_send(text,text,text,text,text)', 'site_public(text,text,text)'], anon)
+# the waiting-list pair belongs to the public website (built in another branch); it is meant to be open to visitors
+PUBLIC_SITE = {'site_enquiry_send(text,text,text,text,text)', 'site_public(text,text,text)', 'site_waitlist_join(text,boolean,text,text,text,text,text,text)', 'site_waitlist_leave(uuid)'}
+t('visitors can call only the public-website functions', set(anon) <= PUBLIC_SITE, anon)
 t('visitors cannot call the server-only helpers', all(not r['x'] for r in q("select has_function_privilege('authenticated', p.oid, 'execute') x from pg_proc p where pronamespace='public'::regnamespace and proname in ('uid_has_perm','uid_needs_two_step','claim_cashout','audit_write','site_publish_now','suspensions_expire','site_publish_due')")))
 
 # 8. suspended or removed staff lose access at once

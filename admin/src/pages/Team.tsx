@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { permName } from '../words';
 import { explain, rpc } from '../api';
 import { Confirm, Notice, Page, useLoad, when } from '../ui';
 
@@ -77,7 +78,7 @@ export function Team() {
         <h2>What each role can do</h2>
         {roles.data?.map((r) => (
           <div className="setting" key={r.key}><div><b>{r.label}</b><span className="muted small">{r.about}</span></div>
-            <div className="perms">{r.permissions.includes('*') ? <code>everything</code> : r.permissions.map((p) => <code key={p}>{p}</code>)}</div></div>
+            <div className="perms">{r.permissions.map((p) => <span className="chip" key={p}>{permName(p)}</span>)}</div></div>
         ))}
       </div>
       {change && <Confirm title="Confirm" confirmLabel="Yes, save" danger={change.danger} busy={busy} onConfirm={apply} onCancel={() => setChange(null)}>

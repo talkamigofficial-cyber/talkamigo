@@ -37,6 +37,13 @@ const MESSAGES: Record<string, string> = {
   not_found: 'That no longer exists. Refresh the page.',
   too_big: 'That is too large to save.',
   fresh_code_needed: 'For safety this needs a fresh code from your authenticator app. Please try again.',
+  too_many_emails: 'You have sent a lot of emails in the last hour. Wait a little, then try again.',
+  no_email: 'This person has no email address on their account (they sign in another way).',
+  unfilled: 'Replace the words in [square brackets] with your own before sending.',
+  bad_subject: 'The subject needs between 3 and 150 characters.',
+  bad_message: 'The message needs between 10 and 4,000 characters.',
+  mail_not_set_up: 'The email service is not set up yet. Tell the owner.',
+  mail_failed: 'The email service refused this message. Nothing was sent. It is noted in the log.',
   staff_email_check: 'That email address does not look right.',
 };
 export function explain(e: unknown): string {
@@ -68,14 +75,17 @@ export function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
 }
 
 // Money actions that talk to Stripe go through the same server function the app uses (it re-checks the permission).
-export function payouts<T>(action: string, extra: Record<string, unknown> = {}): Promise<T> {
+function serverFn<T>(name: string, body: Record<string, unknown>): Promise<T> {
   return withCode(async () => {
     const { data } = await supabase.auth.getSession();
-    const r = await fetch(SUPABASE_URL + '/functions/v1/payouts', { method: 'POST',
+    const r = await fetch(SUPABASE_URL + '/functions/v1/' + name, { method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + (data.session?.access_token ?? '') },
-      body: JSON.stringify({ action, ...extra }) });
+      body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.error) throw new Error(j.error || 'Server error ' + r.status);
     return j as T;
   });
 }
+export const payouts = <T,>(action: string, extra: Record<string, unknown> = {}) => serverFn<T>('payouts', { action, ...extra });
+// Emails to members go through the server (it looks up the address, checks the role and keeps a record).
+export const teamEmail = (body: Record<string, unknown>) => serverFn<{ ok: true; status: 'sent' | 'sample' | 'test' }>('team-email', body);

@@ -258,3 +258,10 @@ Date · decision · why. Newest at the bottom.
 - Redesign applied through one shared design system and the page frame, not page by page, so nothing working was rebuilt. Charts are our own small SVG components (no chart library: fewer outside scripts on a security-sensitive site) and show backend numbers only.
 - Admin look: light / dark / match this computer, chosen in the top bar (a display preference kept in the browser).
 - Order of work stays: missing functions first, visual polish in passes.
+
+## 2 Dec 2026 — Admin in plain words, emails to members
+- The admin site never shows code names or raw data (founder). Settings are edited with switches, amounts with units and lists; the audit log reads as sentences.
+- Emails to a member are sent by our server through Brevo in the TalkAmigo look, from ready-written messages kept in the database, and every one is recorded. Not through Gmail: a Gmail link can only pre-fill plain text (no design, no record of what was sent).
+- Who may email members: roles with `support.act`, `users.write` or `moderation.act`, with a fresh authenticator code, at most 30 an hour each (`admin_emails_per_hour`). The button link on an email comes from the template, never from the sender.
+- One member at a time only. Mass emails are not built (needs consent and unsubscribe first).
+

@@ -1,4 +1,5 @@
 // Moderation queue: what people report in the app. Danger and under-age reports come first.
+import { Facts } from '../words';
 import { useState } from 'react';
 import { can, explain, rpc, type Me } from '../api';
 import { Confirm, Notice, Page, useLoad, when } from '../ui';
@@ -35,7 +36,7 @@ export function Reports({ me }: { me: Me }) {
           {data?.map((r) => (
             <tr key={r.id}>
               <td>{r.severity === 1 && <span className="pill">Urgent</span>}<b>{r.target_kind}</b>{r.note && <div className="small break">“{r.note}”</div>}
-                {r.evidence != null && <details className="small"><summary>What was sent with the report</summary><pre className="break">{JSON.stringify(r.evidence, null, 1)}</pre></details>}</td>
+                {r.evidence != null && <details className="small"><summary>What was sent with the report</summary><Facts data={r.evidence} /></details>}</td>
               <td>{REASONS[r.reason] ?? r.reason}</td>
               <td>{r.target_user ? <a href={'#/users/' + r.target_user}><b>{r.target_name ?? 'Open account'}</b>{r.target_username && <span className="muted"> @{r.target_username}</span>}</a> : '—'}
                 {r.target_suspended && <span className="pill">Suspended</span>}{r.other_reports > 0 && <div className="muted small">{r.other_reports} other report{r.other_reports === 1 ? '' : 's'}</div>}</td>

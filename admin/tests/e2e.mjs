@@ -30,7 +30,7 @@ function clean() {
      delete from admin_audit_log where actor in (${IDS}) or target like 'e2e-%@admintest.invalid';`);
 }
 
-let pass = 0, fail = 0;
+let pass = 0, fail = 0; const SENT = [];
 const t = (name, ok, extra = '') => { ok ? pass++ : fail++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : '-> ' + String(extra).slice(0, 300)); };
 
 async function carry(route, uidOf) {   // the browser's backend calls → the real database
@@ -51,6 +51,14 @@ async function carry(route, uidOf) {   // the browser's backend calls → the re
     const fn = url.pathname.split('/').pop();
     res = asUser(uid, `select ${fn}(${Object.entries(body).map(([k, v]) => `${k} => ${lit(k, v)}`).join(', ')}) as r;`);
     if (Array.isArray(res)) return json(200, res[0].r);
+  } else if (url.pathname === '/rest/v1/admin_email_templates') {
+    res = asUser(uid, 'select key,name,about,subject,body,button_label,button_url from admin_email_templates where active order by sort;');
+    if (Array.isArray(res)) return json(200, res);
+  } else if (url.pathname === '/rest/v1/admin_emails') {
+    res = asUser(uid, `select id,at,subject,body,status,error from admin_emails where to_user = '${(url.searchParams.get('to_user') || '').replace(/[^0-9a-f-]/g, '')}' order by at desc limit 20;`);
+    if (Array.isArray(res)) return json(200, res);
+  } else if (url.pathname === '/functions/v1/team-email') {   // the real server function is tested in live5; here only what the page sends
+    SENT.push(body); return json(200, { ok: true, status: 'sent' });
   } else if (url.pathname === '/rest/v1/app_config') {
     res = asUser(uid, 'select key, value, updated_at from app_config order by key;');
     if (Array.isArray(res)) return json(200, res);
@@ -112,14 +120,39 @@ try {
   await o.page.fill('input[type=search]', 'zzzz-nobody'); await o.page.waitForSelector('text=Nobody matches that search.');
   t('empty search explains itself', true);
 
+  // writing an email to a member: ready-written text, TalkAmigo look, blanks must be filled in
+  await o.page.goto(BASE + '/#/users/' + P.finance[0]); await o.page.click('button:has-text("Send an email")'); await o.page.waitForSelector('.mailcard');
+  t('email starts from the right ready-written message', (await o.page.inputValue('#mail-about')) === 'finish_signup' && (await o.page.inputValue('#mail-subject')).includes('almost ready'));
+  const card = () => o.page.textContent('.mailcard');
+  t('preview shows the TalkAmigo look', (await card()).includes('TalkAmigo') && (await card()).includes('Open TalkAmigo') && (await card()).includes('Speak. Connect. Belong.')
+    && (await o.page.$eval('.mailedge', (e) => getComputedStyle(e).backgroundColor)) === 'rgb(224, 16, 31)');
+  await o.page.selectOption('#mail-about', 'warning');
+  t('blanks in [brackets] block sending', await o.page.locator('button:has-text("Send email")').isDisabled() && (await o.page.locator('.mail mark').count()) === 1 && (await o.page.textContent('.mailwhy')).includes('Replace the highlighted'));
+  const txt = (await o.page.inputValue('#mail-message')).replace(/\[[^\]]*\]/, 'a message you sent in a talk room');
+  await o.page.fill('#mail-message', txt);
+  t('preview follows what is typed', (await card()).includes('a message you sent in a talk room') && !(await o.page.locator('button:has-text("Send email")').isDisabled()));
+  await shot(o.page, '2b-email');
+  await o.page.click('button:has-text("Send email")'); await o.page.waitForSelector('.notice.ok');
+  t('page sends who and what, never an address', SENT.length === 1 && SENT[0].to_user === P.finance[0] && SENT[0].template === 'warning' && !JSON.stringify(SENT[0]).includes('@'), JSON.stringify(SENT));
+
   await o.page.click('nav >> text=App settings'); await o.page.waitForSelector('text=Cash-outs allowed per month');
   const row = o.page.locator('.setting', { hasText: 'Cash-outs allowed per month' });
   await row.locator('button:has-text("Change")').click();
-  await row.locator('textarea').fill('three'); await row.locator('text=Review change').click();
-  t('nonsense value refused', await row.locator('text=This is not valid').isVisible());
-  await row.locator('textarea').fill('"3"'); await row.locator('text=Review change').click();
-  t('wrong kind of value refused', await row.locator('text=must be the same kind').isVisible());
-  await row.locator('textarea').fill(String(before + 1)); await row.locator('text=Review change').click();
+  const box = row.locator('input[type=number]');
+  await box.fill(''); await row.locator('text=Review change').click();
+  t('empty value refused in plain words', await row.locator('text=Type a number').isVisible());
+  await box.fill('99'); await row.locator('text=Review change').click();
+  t('value out of range refused', await row.locator("text=can't be higher than 31").isVisible());
+  await box.fill(String(before)); await row.locator('text=Review change').click();
+  t('unchanged value is not saved', await row.locator('text=Nothing has changed').isVisible());
+  const words = await o.page.textContent('.page');
+  const plain = await o.page.evaluate(() => { const c = document.querySelector('.page').cloneNode(true); c.querySelectorAll('.chip').forEach((x) => x.remove()); return c.textContent; });
+  t('settings show no code names or raw data', !/[a-z]+_[a-z]+|[{}\[\]]|\btrue\b|\bfalse\b/.test(plain), (plain.match(/[a-z]+_[a-z_]+|[{}\[\]]|\btrue\b|\bfalse\b/g) ?? []).slice(0, 8).join(' '));
+  t('settings read as sentences', words.includes('3 hours') && words.includes('United Kingdom') && words.includes('Profile boost') && words.includes('1,000 Diamonds'), words.slice(0, 200));
+  await o.page.fill('input[type=search]', 'username'); await o.page.waitForTimeout(200);
+  t('settings search narrows the list', (await o.page.locator('.setting').count()) === 2, await o.page.locator('.setting').count());
+  await o.page.fill('input[type=search]', '');
+  await box.fill(String(before + 1)); await row.locator('text=Review change').click();
   await o.page.waitForSelector('.dialog'); t('change needs a confirmation showing before and after', (await o.page.textContent('.dialog')).includes(`From ${before}`));
   await o.page.click('.dialog >> text=Yes, change it'); await o.page.waitForSelector('.notice.ok');
   t('setting saved on the server', q("select value from app_config where key='cashouts_per_month'")[0].value === before + 1);
@@ -132,10 +165,10 @@ try {
   t('owner adds a team member', (await o.page.textContent(`tbody tr:has-text("${P.finance[1]}")`)).includes('Has not signed in yet'));
   await shot(o.page, '3-team');
 
-  await o.page.click('nav >> text=Audit log'); await o.page.waitForSelector('tbody code');
+  await o.page.click('nav >> text=Audit log'); await o.page.waitForSelector('tbody .change');
   const log = await o.page.textContent('tbody');
-  t('audit log shows who changed what', log.includes('app_config.update') && log.includes('staff.added') && log.includes(P.owner[1]));
-  await o.page.selectOption('select[aria-label=Show]', 'staff.'); await o.page.waitForFunction(() => !document.querySelector('tbody').textContent.includes('app_config'));
+  t('audit log shows who changed what', log.includes('Changed an app setting') && log.includes('Cash-outs allowed per month') && log.includes('Added a team member') && log.includes(P.owner[1]) && !/app_config|staff\.added|[{}]/.test(log));
+  await o.page.selectOption('select[aria-label=Show]', 'staff.'); await o.page.waitForFunction(() => !document.querySelector('tbody').textContent.includes('Changed an app setting'));
   t('audit filter works', true);
   await shot(o.page, '4-audit');
   t('owner pages: nothing scrolls sideways', await noSideScroll(o.page));

@@ -1,0 +1,27 @@
+# Admin: plain words everywhere + emails to members (2 Dec 2026)
+
+Founder: "I don't need to see what you've coded… make it as simple as you can for someone that doesn't know the application", and emails to members must be pre-written and look like TalkAmigo (red).
+
+## Plain words
+- **App settings** (`admin/src/pages/Settings.tsx`): no code names or raw data. Each setting has a name, one line of help and the right editor: On/Off, a number with its unit (years, days, %, coins, hours, minutes, money), tags for word lists, country names for country lists, one box per plan, small tables for boost prices and cash-out amounts. Grouped cards with an icon, a search box and jump chips. Mistakes are explained in words ("This can't be higher than 31"). The confirmation shows "From … To …" as sentences. Saving still goes through `admin_config_set` (permission, fresh authenticator code, audit log). A setting the page doesn't know yet appears under "Other" with a basic editor.
+- **Audit log, member history, roles, reports** (`admin/src/words.tsx`): action codes become sentences ("Changed an app setting"), values become words ("Status: Being sent → Cancelled"), permissions become what the role can do, report evidence becomes a short list.
+- When a new setting, audit action or permission is added on the server, add its words to `Settings.tsx` (ABOUT) or `words.tsx`. Unknown ones still show as ordinary words, never as code.
+
+## Emails to members
+- **Where:** Users → a person → **Send an email**; Website → Enquiries → **Reply** (a sent reply marks the message answered).
+- **How it works:** pick what it is about (ready-written messages from the `admin_email_templates` table), adjust the subject and message, see the real look next to it, send. Parts in [square brackets] must be replaced first (highlighted; the server refuses them too). "Send me a sample" sends it to the team inbox instead.
+- **Look:** white card, red top edge, "Talk" + red "Amigo", red button, "Speak. Connect. Belong." footer with the anti-scam line. Built on the server (`supabase/functions/team-email`); the preview in `admin/src/email.tsx` mirrors it — change both together.
+- **Sending:** server only, through Brevo (same account as sign-up reminders: `BREVO_API_KEY`, `SENDER_EMAIL`). The browser sends who and what, never an address; the server looks the address up. Gmail itself can't be used for this: a Gmail link can only pre-fill plain text, with no design and no record.
+- **Rules (server):** signed in → role with `support.act`, `users.write` or `moderation.act` → second sign-in step → authenticator code typed in the last 10 minutes → at most `admin_emails_per_hour` (30, App settings → Team security) → subject 3–150, message 10–4,000 characters, no blanks. The button on an email comes from the template in the database, so a team member can't add their own link.
+- **Record:** every email is in `admin_emails` (who, to whom, exact words, sent / not sent) and shows on the member's page under "Emails from the team"; the audit log gets `email.sent` / `email.failed` / `email.test`.
+- **Test people:** addresses ending in `.invalid` are recorded but never handed to the mail service.
+
+## Not done yet
+- The ready-written messages are in English only and can't yet be edited from the admin site (they are database rows, so no app or site update is needed to change them).
+- Emails to many people at once (announcements) are not built on purpose: that needs unsubscribe handling and consent.
+- Replies from members arrive in the sender inbox, not in the admin site.
+
+## Tests
+- `admin/tests/e2e.mjs` (34): settings show no code, plain-word validation, search, audit wording, email writer (ready-written text, preview, blanks, what the page sends).
+- `admin/tests/live5.mjs` (22): real server function: permission, second step, fresh code, hourly limit, blanks, forged records, direct table writes, one real sample through Brevo.
+- `supabase/tests/admin_security_test.py`: the two server-only email functions are refused for everyone signed in.

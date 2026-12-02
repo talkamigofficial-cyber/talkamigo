@@ -85,3 +85,5 @@ The app and the admin website grow together. **Before** a feature is built, it g
 ## Security review, 2 Dec 2026 — see `docs/features/admin-security-review.md`
 - Two-step sign-in compulsory; sensitive actions need a fresh authenticator code; security settings are owner-only (`admin_two_step_required`, `admin_recheck_seconds`).
 - Every new admin function must: check its permission with `need_perm()`; if it changes money, prices, settings, plans or team access, also call `need_recent_code()`; and be covered automatically by `supabase/tests/admin_security_test.py` (it tests every function named `admin_*`).
+| Emails to a member | `support.act`, `users.write` or `moderation.act` + fresh code | ready-written messages (`admin_email_templates`), `admin_emails_per_hour` | emails sent per person (`admin_emails`) | — | `email.sent` / `email.failed` / `email.test` | Users → person → Send an email; Website → Enquiries → Reply; "Emails from the team" on the person's page |
+
