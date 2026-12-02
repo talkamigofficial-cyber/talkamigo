@@ -15,7 +15,7 @@ import { Analytics } from './pages/Analytics';
 import { Settings } from './pages/Settings';
 import { Team } from './pages/Team';
 import { Audit } from './pages/Audit';
-import { Security, TwoStepGate, type TwoStep } from './pages/Security';
+import { CodePrompt, Security, TwoStepGate, type TwoStep } from './pages/Security';
 
 type Gate = { state: 'loading' } | { state: 'signedOut'; note?: string } | { state: 'denied'; email: string } | { state: 'in'; me: Me; two: TwoStep } | { state: 'second'; two: TwoStep };
 
@@ -113,6 +113,7 @@ export function App() {
         </div>
       </aside>
       <main>{path === 'security' ? <Security state={gate.two} onChange={() => check()} /> : page && userId ? <UserDetail me={me} id={userId} key={userId} /> : page ? page.el(me) : <section className="page"><h1>Page not found</h1><p><a href="#/">Back to the overview</a></p></section>}</main>
+      <CodePrompt />
     </div>
   );
 }

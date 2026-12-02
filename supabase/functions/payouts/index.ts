@@ -136,6 +136,8 @@ Deno.serve(async (req) => {
       if ((await db('/rest/v1/rpc/uid_has_perm', { method: 'POST', body: JSON.stringify({ p_uid: uid, p_perm: perm }) })) !== true) return false;
       return aal === 'aal2' || (await db('/rest/v1/rpc/uid_needs_two_step', { method: 'POST', body: JSON.stringify({ p_uid: uid }) })) !== true;
     };
+    // sending money also needs an authenticator code typed in the last few minutes (asked with the person's own login token)
+    const fresh = async () => (await fetch(SB + '/rest/v1/rpc/two_step_fresh', { method: 'POST', headers: { apikey: SRK, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: '{}' }).then((r) => r.json()).catch(() => false)) === true;
     if (!prof && !TEAM_ACTIONS.includes(body.action)) return json({ error: 'no_profile' }, 400);
     if (body.action === 'balance') {   // TalkAmigo's own Stripe balance (no personal data)
       if (!(await allowed('money.read'))) return json({ error: 'team_only' }, 403);
@@ -230,6 +232,7 @@ Deno.serve(async (req) => {
 
     if (body.action === 'approve') {
       if (!(await allowed('money.approve'))) return json({ error: 'team_only' }, 403);
+      if (!(await fresh())) return json({ error: 'fresh_code_needed' }, 403);
       const id = String(body.id || '');
       if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'bad_id' }, 400);
       // 1. claim it (only one approval can go through; re-checks the balance; you can't approve your own)
@@ -259,6 +262,7 @@ Deno.serve(async (req) => {
     if (body.action === 'retry') {
       // TEAM ONLY: a cash-out stuck in "sending" (unknown result) — look it up in Stripe and finish it
       if (!(await allowed('money.approve'))) return json({ error: 'team_only' }, 403);
+      if (!(await fresh())) return json({ error: 'fresh_code_needed' }, 403);
       const id = String(body.id || ''); if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'bad_id' }, 400);
       const co = (await db('/rest/v1/cash_outs?id=eq.' + id + '&select=*'))[0];
       if (!co || co.status !== 'sending') return json({ error: 'not_sending' }, 400);

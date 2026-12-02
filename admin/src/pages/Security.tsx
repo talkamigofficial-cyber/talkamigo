@@ -1,6 +1,6 @@
 // Two-step sign-in: a 6-digit code from an authenticator app, asked after the email code.
 import { useEffect, useState, type FormEvent } from 'react';
-import { supabase } from '../api';
+import { onCodeNeeded, supabase } from '../api';
 import { Confirm, Logo, Notice, Page } from '../ui';
 
 export type TwoStep = { enrolled: boolean; required: boolean; passed: boolean };
@@ -86,6 +86,38 @@ function Enrol({ onDone }: { onDone: () => void }) {
   );
 }
 
+// Shown on top of any page when the server asks for a fresh authenticator code before a sensitive action.
+export function CodePrompt() {
+  const [wait, setWait] = useState<((ok: boolean) => void) | null>(null);
+  const [code, setCode] = useState(''); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  useEffect(() => {
+    onCodeNeeded(() => new Promise<boolean>((done) => { setCode(''); setError(''); setWait(() => done); }));
+    return () => onCodeNeeded(null);
+  }, []);
+  if (!wait) return null;
+  const close = (ok: boolean) => { wait(ok); setWait(null); };
+  async function check(e: FormEvent) {
+    e.preventDefault(); setBusy(true); setError('');
+    const { data } = await supabase.auth.mfa.listFactors();
+    const f = data?.totp?.[0];
+    const problem = f ? await verify(f.id, code) : 'Set up two-step sign-in first (My security).';
+    setBusy(false);
+    if (problem) return setError(problem);
+    close(true);
+  }
+  return (
+    <div className="veil top" role="dialog" aria-modal="true" aria-labelledby="cp-t"><form className="dialog" onSubmit={check}>
+      <h2 id="cp-t">Confirm it's you</h2>
+      <p>This action is sensitive. Type the 6-digit code showing in your authenticator app now.</p>
+      <label htmlFor="again">Authenticator code</label>
+      <input id="again" className="code" inputMode="numeric" autoComplete="one-time-code" autoFocus value={code} onChange={(e) => setCode(clean(e.target.value))} />
+      {error && <Notice>{error}</Notice>}
+      <div className="row end"><button type="button" className="btn" onClick={() => close(false)}>Cancel</button>
+        <button className="btn primary" disabled={busy || code.length !== 6}>{busy ? 'Checking…' : 'Confirm'}</button></div>
+    </form></div>
+  );
+}
+
 export function Security({ state, onChange }: { state: TwoStep; onChange: () => void }) {
   const [setup, setSetup] = useState(false); const [ask, setAsk] = useState(false); const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
@@ -100,9 +132,10 @@ export function Security({ state, onChange }: { state: TwoStep; onChange: () => 
       {note && <Notice kind={note.kind}>{note.text}</Notice>}
       <div className="card">
         <h2>Two-step sign-in {state.enrolled ? <span className="pill ok">On</span> : <span className="pill grey">Off</span>}</h2>
-        <p>After the email code, the site also asks for a 6-digit code from an app on your phone. Someone who gets into your email still can't get in here. Strongly recommended for anyone who can approve money.</p>
+        <p>After the email code, the site also asks for a 6-digit code from an app on your phone. Someone who gets into your email still can't get in here. Money, prices, settings and team changes also ask for a fresh code when you do them.</p>
         {state.enrolled ? (
-          state.required && !state.passed ? null : <button className="btn danger" onClick={() => setAsk(true)}>Turn off two-step sign-in</button>
+          state.required ? <p className="muted">Compulsory for everyone on the team, so it can't be turned off. New phone? Ask an owner to reset it in Team & roles, then set it up again at your next sign-in.</p>
+            : <button className="btn danger" onClick={() => setAsk(true)}>Turn off two-step sign-in</button>
         ) : setup ? <Enrol onDone={() => { setSetup(false); setNote({ kind: 'ok', text: 'Two-step sign-in is on. You will be asked for an app code each time you sign in.' }); onChange(); }} />
           : <button className="btn primary" onClick={() => setSetup(true)}>Set up two-step sign-in</button>}
       </div>

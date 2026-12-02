@@ -3,6 +3,7 @@
 import { createRequire } from 'node:module';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { factorSql, secondStep, typeCode } from './twostep.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const REF = 'geocnrdnmcvadmbfnuyn', SHOTS = process.env.SHOTS;
 let URL_ = process.argv[2], server;
@@ -24,6 +25,7 @@ q(`insert into auth.users (${cols}) values ('${A}','authenticated','authenticate
    ('${V}','authenticated','authenticated','live3-v@admintest.invalid',now(),now(),now(),'00000000-0000-0000-0000-000000000000','',null,${blank});
    insert into auth.one_time_tokens (id,user_id,token_type,token_hash,relates_to,created_at,updated_at) values (gen_random_uuid(),'${A}','recovery_token','${h}','${email}',now(),now());
    insert into staff (email, role_key) values ('${email}','admin');`);
+q(factorSql(A));
 const as = (id, sql) => q(`set local role authenticated; set local request.jwt.claims = '{"sub":"${id}","role":"authenticated"}'; ${sql}`);
 as(U, `select complete_signup('live3_u','Live Reporter','1992-05-05','FR',null,true,'woman');`); as(V, `select complete_signup('live3_v','Live Reported','1992-05-05','FR',null,true,'man');`);
 as(U, `select report_create('profile','${V}','danger','Live test report','${V}');`);
@@ -36,7 +38,7 @@ try {
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.route('**/auth/v1/otp**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await page.goto(URL_); await page.fill('#email', email); await page.click('text=Email me a sign-in code');
-  await page.fill('#code', code); await page.click('button:has-text("Sign in")'); await page.waitForSelector('nav a', { timeout: 20000 });
+  await page.fill('#code', code); await page.click('button:has-text("Sign in")'); await secondStep(page); await page.waitForSelector('nav a', { timeout: 20000 });
 
   await page.click('nav >> text=Plans, gifts'); await page.waitForSelector('td:has-text("Rocket")');
   t('gifts list shows the real catalogue with Diamonds', (await page.textContent('tr:has-text("Rocket")')).includes('250 Diamonds'));

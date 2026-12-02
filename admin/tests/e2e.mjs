@@ -17,7 +17,9 @@ function q(sql) {
     `https://api.supabase.com/v1/projects/${REF}/database/query`, '-d', JSON.stringify({ query: sql })], { encoding: 'utf8' });
   try { return JSON.parse(out); } catch { return { message: out }; }
 }
-const asUser = (uid, sql) => q(`set local role authenticated; set local request.jwt.claims = '{"sub":"${uid}","role":"authenticated"}'; ${sql}`);
+// as a fully signed-in session: second step passed, authenticator code just typed (the real two-step flow is tested in live4)
+const asUser = (uid, sql) => { const now = Math.floor(Date.now() / 1000);
+  return q(`set local role authenticated; set local request.jwt.claims = '{"sub":"${uid}","role":"authenticated","aal":"aal2","amr":[{"method":"totp","timestamp":${now}}]}'; ${sql}`); };
 const lit = (k, v) => v === null || v === undefined ? 'null' : k === 'p_value' || typeof v === 'object' ? `'${JSON.stringify(v).replace(/'/g, "''")}'::jsonb`
   : typeof v === 'string' ? `'${v.replace(/'/g, "''")}'` : String(v);
 function clean() {

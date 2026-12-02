@@ -3,6 +3,7 @@
 import { createRequire } from 'node:module';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { factorSql, secondStep, typeCode } from './twostep.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const REF = 'geocnrdnmcvadmbfnuyn', SHOTS = process.env.SHOTS;
 let URL_ = process.argv[2], server;
@@ -22,6 +23,7 @@ q(`insert into auth.users (id, aud, role, email, email_confirmed_at, created_at,
    ('${U}','authenticated','authenticated','live2-user@admintest.invalid',now(),now(),now(),'00000000-0000-0000-0000-000000000000','',null,${blank});
    insert into auth.one_time_tokens (id,user_id,token_type,token_hash,relates_to,created_at,updated_at) values (gen_random_uuid(),'${A}','recovery_token','${h}','${email}',now(),now());
    insert into staff (email, role_key) values ('${email}','admin');`);
+q(factorSql(A));
 q(`set local role authenticated; set local request.jwt.claims = '{"sub":"${U}","role":"authenticated"}'; select complete_signup('live2_user','Live Two','1992-05-05','FR',null,true,'woman');`);
 q(`update profiles set signup_done=true where id='${U}';
    insert into payout_accounts (user_id, stripe_account_id, country, payouts_enabled, details_submitted) values ('${U}','acct_test_live2','FR',true,true);
@@ -34,7 +36,7 @@ try {
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.route('**/auth/v1/otp**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await page.goto(URL_); await page.fill('#email', email); await page.click('text=Email me a sign-in code');
-  await page.fill('#code', code); await page.click('button:has-text("Sign in")');
+  await page.fill('#code', code); await page.click('button:has-text("Sign in")'); await secondStep(page);
   await page.waitForSelector('nav a', { timeout: 20000 });
   const nav = (await page.$$eval('nav a', (a) => a.map((x) => x.textContent))).join();
   t('admin sees Money and Users, not Team', nav.includes('Money') && nav.includes('Users') && !nav.includes('Team'), nav);
@@ -68,8 +70,29 @@ try {
   await page.click('text=Lift suspension'); await page.fill('#why', 'Live test finished'); await page.click('.dialog button.primary');
   await page.waitForSelector('text=Suspend account');
   t('lifted: sign-in allowed again', q(`select banned_until as b from auth.users where id='${U}'`)[0].b === null);
+  // Sensitive actions need a fresh authenticator code. Make this session's code an hour old, then try to change a plan.
+  q(`update auth.mfa_amr_claims set created_at = now() - interval '1 hour', updated_at = now() - interval '1 hour' where authentication_method = 'totp' and session_id in (select id from auth.sessions where user_id='${A}');`);
+  const old = await page.evaluate(async (U) => {
+    const k = Object.keys(sessionStorage)[0], s = JSON.parse(sessionStorage[k]), key = 'sb_publishable_qnkm3AGjW5M2vxCtVjWoyw_RpPPHtER', base = 'https://geocnrdnmcvadmbfnuyn.supabase.co';
+    const n = await fetch(base + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: key, 'content-type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }) }).then((r) => r.json());
+    if (!n.access_token) return { refresh: n };
+    sessionStorage[k] = JSON.stringify({ ...s, ...n });
+    const h = { apikey: key, authorization: 'Bearer ' + n.access_token, 'content-type': 'application/json' };
+    const call = (path, body) => fetch(base + path, { method: 'POST', headers: h, body: JSON.stringify(body) }).then(async (r) => r.status + ' ' + (await r.text()).slice(0, 200));
+    return { read: await call('/rest/v1/rpc/admin_money_overview', {}), plan: await call('/rest/v1/rpc/admin_user_set', { p_id: U, p_field: 'plan', p_value: 'infinity', p_reason: 'should be refused' }),
+      decline: await call('/rest/v1/rpc/admin_cashout_decline', { p_id: U, p_reason: 'should be refused' }), price: await call('/rest/v1/rpc/admin_config_set', { p_key: 'diamond_rate_pct', p_value: 99 }),
+      approve: await call('/functions/v1/payouts', { action: 'approve', id: U }), retry: await call('/functions/v1/payouts', { action: 'retry', id: U }), balance: await call('/functions/v1/payouts', { action: 'balance' }) };
+  }, U);
+  t('with an hour-old code, reading still works', String(old.read).startsWith('200') && String(old.balance).startsWith('200'), JSON.stringify(old));
+  t('with an hour-old code, the server refuses plan, decline and price changes', [old.plan, old.decline, old.price].every((x) => /^403 .*fresh_code_needed/.test(x)), JSON.stringify(old));
+  t('with an hour-old code, the payouts function refuses approve and retry', [old.approve, old.retry].every((x) => /^403 .*fresh_code_needed/.test(x)), JSON.stringify(old));
+  t('nothing changed', q(`select plan from profiles where id='${U}'`)[0].plan === 'standard' && q(`select value from app_config where key='diamond_rate_pct'`)[0].value == 25);
+  await page.reload(); await page.waitForSelector('text=Change plan', { timeout: 20000 });
   await page.click('text=Change plan'); await page.selectOption('#plan', 'plus'); await page.fill('#why', 'Live test of plans'); await page.click('.dialog button.primary');
-  await page.waitForSelector('dd:has-text("Plus")');
+  await page.waitForSelector('text=Confirm it\'s you', { timeout: 15000 });
+  t('the site asks for a fresh authenticator code', q(`select plan from profiles where id='${U}'`)[0].plan === 'standard');
+  await page.waitForTimeout(Math.max(0, 30000 - (Date.now() % 30000)) + 500);   // an app code works once: wait for the next one
+  t('after the fresh code the change goes through', await typeCode(page, '#again', 'button:has-text("Confirm")', 'dd:has-text("Plus")'));
   t('plan change saved and shown in the history', (await page.textContent('main')).includes('Live test of plans'));
   await page.click('text=Sign out'); await page.waitForSelector('text=Team sign-in');
   t('no errors in the browser', errors.filter((e) => !/40[0-9]|Failed to load resource/.test(e)).length === 0, errors.join(' | '));

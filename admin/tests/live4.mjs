@@ -41,16 +41,19 @@ try {
   const pay = () => page.evaluate(async () => { const tok = JSON.parse(Object.values(sessionStorage)[0]).access_token;
     return fetch('https://geocnrdnmcvadmbfnuyn.supabase.co/functions/v1/payouts', { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: '{"action":"balance"}' }).then((r) => r.status); });
 
-  await emailStep(); await page.waitForSelector('nav a', { timeout: 20000 });
-  t('without two-step set up, the email code is enough', (await call('admin_money_overview')) === 200);
-  await page.click('nav >> text=My security'); await page.click('text=Set up two-step sign-in'); await page.waitForSelector('img.qr');
+  await emailStep(); await page.waitForSelector('h1:has-text("Set up two-step sign-in")', { timeout: 20000 });
+  t('first sign-in: the email code alone does not get in, set-up is compulsory', !(await page.$('nav a')));
+  t('server refuses everything until it is set up', (await call('admin_money_overview')) >= 400 && (await call('admin_users')) >= 400 && (await pay()) === 403);
+  await page.waitForSelector('img.qr');
   const secret = (await page.textContent('ol.steps code')).trim();
   // this test machine's internet address changes between requests, which the sign-in system refuses on purpose: keep trying
   const until = async (fill, click, done, tries = 8) => { for (let i = 0; i < tries; i++) { await fill(); await page.click(click); if (await page.waitForSelector(done, { timeout: 9000 }).then(() => true).catch(() => false)) return true; } return false; };
   t('a wrong app code is refused', await until(() => page.fill('#first', '000000'), 'text=Turn on two-step sign-in', 'text=That code is not right'));
-  t('right code turns it on', await until(() => page.fill('#first', totp(secret)), 'text=Turn on two-step sign-in', 'text=Two-step sign-in is on'));
+  t('right code turns it on and lets them in', await until(() => page.fill('#first', totp(secret)), 'text=Turn on two-step sign-in', 'nav a'));
   t('set up with a real authenticator code', q(`select count(*) as n from auth.mfa_factors where user_id='${A}' and status='verified'`)[0].n == 1);
-  t('this session passed the second step and still works', (await call('admin_money_overview')) === 200);
+  t('this session passed the second step and works', (await call('admin_money_overview')) === 200);
+  await page.click('nav >> text=My security'); await page.waitForSelector('text=Compulsory for everyone');
+  t('two-step cannot be turned off in the site', !(await page.$('text=Turn off two-step sign-in')));
 
   await page.click('text=Sign out'); await page.waitForSelector('text=Team sign-in'); await emailStep();
   await page.waitForSelector('h1:has-text("Second step")', { timeout: 20000 });
@@ -58,6 +61,14 @@ try {
   t('server refuses money data before the second step', (await call('admin_money_overview')) >= 400, await call('admin_money_overview'));
   t('server refuses the user list before the second step', (await call('admin_users')) >= 400);
   t('payouts function refuses before the second step', (await pay()) === 403, await pay());
+  const sneaky = await page.evaluate(async () => { const tok = JSON.parse(Object.values(sessionStorage)[0]).access_token, h = { apikey: 'sb_publishable_qnkm3AGjW5M2vxCtVjWoyw_RpPPHtER', authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, base = 'https://geocnrdnmcvadmbfnuyn.supabase.co/auth/v1/factors';
+    const list = await fetch('https://geocnrdnmcvadmbfnuyn.supabase.co/auth/v1/user', { headers: h }).then((r) => r.json());
+    const add = await fetch(base, { method: 'POST', headers: h, body: JSON.stringify({ factor_type: 'totp', friendly_name: 'attacker', issuer: 'x' }) }).then(async (r) => ({ s: r.status, j: await r.json().catch(() => ({})) }));
+    const del = await fetch(base + '/' + list.factors?.[0]?.id, { method: 'DELETE', headers: h }).then((r) => r.status);
+    return { add: add.s, addedId: add.j.id || null, del }; });
+  t('with only the email code, the existing authenticator cannot be removed', sneaky.del >= 400 && q(`select count(*) as n from auth.mfa_factors where user_id='${A}' and status='verified'`)[0].n == 1, JSON.stringify(sneaky));
+  t('with only the email code, no second authenticator can be made usable', q(`select count(*) as n from auth.mfa_factors where user_id='${A}' and status='verified'`)[0].n == 1 && (await call('admin_money_overview')) >= 400, JSON.stringify(sneaky));
+  console.log('NOTE add-factor at first level:', JSON.stringify(sneaky));
   t('wrong app code does not get in', (await until(() => page.fill('#app', '123456'), 'button:has-text("Continue")', 'text=That code is not right')) && !(await page.$('nav a')));
   await page.waitForTimeout(Math.max(0, 30000 - (Date.now() % 30000)) + 500);   // an app code works once: wait for the next one
   t('right app code gets in', await until(() => page.fill('#app', totp(secret)), 'button:has-text("Continue")', 'nav a'));

@@ -36,6 +36,7 @@ const MESSAGES: Record<string, string> = {
   not_open: 'This report has already been decided. Refresh the page.',
   not_found: 'That no longer exists. Refresh the page.',
   too_big: 'That is too large to save.',
+  fresh_code_needed: 'For safety this needs a fresh code from your authenticator app. Please try again.',
   staff_email_check: 'That email address does not look right.',
 };
 export function explain(e: unknown): string {
@@ -45,19 +46,36 @@ export function explain(e: unknown): string {
   return msg;
 }
 
-export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.rpc(fn, args);
-  if (error) throw error;
-  return data as T;
+// Sensitive actions (money, prices, settings, team access) need an authenticator code typed in the last few minutes.
+// When the server asks for one, the site shows a small code box (set by the App), then repeats the action once.
+let askForCode: (() => Promise<boolean>) | null = null;
+export function onCodeNeeded(fn: (() => Promise<boolean>) | null) { askForCode = fn; }
+const needsCode = (e: unknown) => /fresh_code_needed/.test((e as { message?: string })?.message ?? '');
+async function withCode<T>(run: () => Promise<T>): Promise<T> {
+  try { return await run(); }
+  catch (e) {
+    if (!needsCode(e) || !askForCode || !(await askForCode())) throw e;
+    return run();
+  }
+}
+
+export function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
+  return withCode(async () => {
+    const { data, error } = await supabase.rpc(fn, args);
+    if (error) throw error;
+    return data as T;
+  });
 }
 
 // Money actions that talk to Stripe go through the same server function the app uses (it re-checks the permission).
-export async function payouts<T>(action: string, extra: Record<string, unknown> = {}): Promise<T> {
-  const { data } = await supabase.auth.getSession();
-  const r = await fetch(SUPABASE_URL + '/functions/v1/payouts', { method: 'POST',
-    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + (data.session?.access_token ?? '') },
-    body: JSON.stringify({ action, ...extra }) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.error) throw new Error(j.error || 'Server error ' + r.status);
-  return j as T;
+export function payouts<T>(action: string, extra: Record<string, unknown> = {}): Promise<T> {
+  return withCode(async () => {
+    const { data } = await supabase.auth.getSession();
+    const r = await fetch(SUPABASE_URL + '/functions/v1/payouts', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + (data.session?.access_token ?? '') },
+      body: JSON.stringify({ action, ...extra }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new Error(j.error || 'Server error ' + r.status);
+    return j as T;
+  });
 }

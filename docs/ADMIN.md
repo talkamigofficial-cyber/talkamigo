@@ -81,3 +81,7 @@ The app and the admin website grow together. **Before** a feature is built, it g
 | Gifts, coin packs, plans | see `config.read`; change `config.write` (owner, admin) | everything (shared tables + `app_config`) | — (needs the app to send gifts first) | — | `gifts.*`, `coin_packs.*`, `plans.*` | Plans, gifts & coins page |
 | Reports | `moderation.read` / `moderation.act` | reasons list is fixed on the server | queue size by status | the queue itself; urgent first | `report.actioned` / `report.dismissed` | Reports page → person's page to suspend |
 | Website content | `website.read` / `edit` / `publish` / `translate` | all of it | — (visitor analytics not built) | — | `website.*`, `enquiry.*` | Website page: drafts, publish, versions, settings, pictures, enquiries |
+
+## Security review, 2 Dec 2026 — see `docs/features/admin-security-review.md`
+- Two-step sign-in compulsory; sensitive actions need a fresh authenticator code; security settings are owner-only (`admin_two_step_required`, `admin_recheck_seconds`).
+- Every new admin function must: check its permission with `need_perm()`; if it changes money, prices, settings, plans or team access, also call `need_recent_code()`; and be covered automatically by `supabase/tests/admin_security_test.py` (it tests every function named `admin_*`).

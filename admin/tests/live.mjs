@@ -3,6 +3,7 @@
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { factorSql, secondStep } from './twostep.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const URL_ = process.argv[2] ?? 'https://talkamigo-admin.expo.app', REF = 'geocnrdnmcvadmbfnuyn';
 const uid = 'aaaaaaa1-0000-4000-8000-0000000000f1', email = 'live-check@admintest.invalid', code = String(100000 + Math.floor(Math.random() * 899999));
@@ -16,6 +17,7 @@ q(`insert into auth.users (id, aud, role, email, email_confirmed_at, created_at,
    values ('${uid}','authenticated','authenticated','${email}',now(),now(),now(),'00000000-0000-0000-0000-000000000000','${h}',now(),'{"provider":"email","providers":["email"]}','{}','','','','','','','');
    insert into auth.one_time_tokens (id,user_id,token_type,token_hash,relates_to,created_at,updated_at) values (gen_random_uuid(),'${uid}','recovery_token','${h}','${email}',now(),now());
    insert into staff (email, role_key) values ('${email}','analyst');`);
+q(factorSql(uid));
 const browser = await chromium.launch({ proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined });
 try {
   const page = await (await browser.newContext({ ignoreHTTPSErrors: true })).newPage(); const errors = [];
@@ -25,7 +27,7 @@ try {
   await page.goto(URL_); await page.waitForSelector('text=Team sign-in');
   t('live site loads the sign-in page', true);
   await page.fill('#email', email); await page.click('text=Email me a sign-in code');
-  await page.fill('#code', code); await page.click('button:has-text("Sign in")');
+  await page.fill('#code', code); await page.click('button:has-text("Sign in")'); await secondStep(page);
   await page.waitForSelector('.tile .num', { timeout: 20000 });
   await page.waitForFunction(() => ![...document.querySelectorAll('.num')].some((n) => n.textContent === '…'));
   t('real sign-in on the live site reaches the overview', /^\d+$/.test(await page.textContent('.num')));
