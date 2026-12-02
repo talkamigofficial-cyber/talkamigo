@@ -49,7 +49,7 @@ export function TwoStepGate({ state, onDone, onSignOut }: { state: TwoStep; onDo
 }
 
 function Enrol({ onDone }: { onDone: () => void }) {
-  const [f, setF] = useState<{ id: string; qr: string; secret: string } | null>(null);
+  const [f, setF] = useState<{ id: string; qr: string; secret: string; uri: string } | null>(null); const [copied, setCopied] = useState(false);
   const [code, setCode] = useState(''); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   useEffect(() => {
     let gone = false;
@@ -59,7 +59,7 @@ function Enrol({ onDone }: { onDone: () => void }) {
       const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', issuer: 'TalkAmigo Admin', friendlyName: 'app-' + Date.now().toString(36) });
       if (gone) return;
       if (error || !data) return setError(error?.message ?? 'Could not start the set-up.');
-      setF({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
+      setF({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret, uri: data.totp.uri });
     })();
     return () => { gone = true; };
   }, []);
@@ -74,11 +74,16 @@ function Enrol({ onDone }: { onDone: () => void }) {
   return (
     <form onSubmit={confirm}>
       <ol className="steps">
-        <li>On your phone, open an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, or the Passwords app on iPhone).</li>
-        <li>Scan this square with it:<br /><img className="qr" src={f.qr.startsWith('data:') ? f.qr : 'data:image/svg+xml;utf8,' + encodeURIComponent(f.qr)} alt="QR code to scan with your authenticator app" width={180} height={180} />
-          <br /><span className="muted small">Can't scan? Type this key into the app instead: <code className="break">{f.secret}</code></span></li>
-        <li><label htmlFor="first">Type the 6-digit code the app now shows</label>
-          <input id="first" className="code" inputMode="numeric" value={code} onChange={(e) => setCode(clean(e.target.value))} /></li>
+        <li><b>Using this phone or computer?</b> Tap the button. Your phone opens its own code app (on iPhone: Passwords) and adds TalkAmigo Admin by itself.<br />
+          <a className="btn primary" href={f.uri} style={{ marginTop: 8, textDecoration: 'none' }}>Add to my code app</a>
+          <details style={{ marginTop: 10 }}><summary className="muted small">Other ways (scan from another screen, or type a key)</summary>
+            <p className="small">Open an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, or Passwords on iPhone) and scan this square:</p>
+            <img className="qr" src={f.qr.startsWith('data:') ? f.qr : 'data:image/svg+xml;utf8,' + encodeURIComponent(f.qr)} alt="QR code to scan with your authenticator app" width={180} height={180} />
+            <p className="muted small">Can't scan? Type this key into the app instead: <code className="break">{f.secret}</code>{' '}
+              <button type="button" className="btn small" onClick={() => { void navigator.clipboard?.writeText(f.secret).then(() => setCopied(true)).catch(() => {}); }}>{copied ? 'Copied' : 'Copy key'}</button></p>
+          </details></li>
+        <li><label htmlFor="first">Come back here and type the 6-digit code the app shows</label>
+          <input id="first" className="code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(clean(e.target.value))} /></li>
       </ol>
       {error && <Notice>{error}</Notice>}
       <button className="btn primary" disabled={busy || code.length !== 6}>{busy ? 'Checking…' : 'Turn on two-step sign-in'}</button>
