@@ -170,7 +170,17 @@ try {
   await m.signIn(); await m.page.waitForSelector('.tile');
   for (const s of ['Users', 'App settings', 'Team & roles', 'Audit log']) { await m.page.click('.menu-btn'); await m.page.waitForTimeout(350); await m.page.click(`nav >> text=${s}`); await m.page.waitForSelector('.page h1'); await m.page.waitForTimeout(700); }
   t('phone width: page does not scroll sideways', await noSideScroll(m.page));
-  await shot(m.page, '5-phone-dark');
+  if (process.env.SHOTS) {   // pictures for reviewing the design: phone, phone menu, dark desktop, narrow sidebar
+    const snap = (pg, n) => pg.screenshot({ path: `${process.env.SHOTS}/${n}.png` });
+    await m.page.click('.menu-btn'); await m.page.waitForTimeout(400); await snap(m.page, '5-phone-menu');
+    await m.page.click('nav >> text=Overview'); await m.page.waitForSelector('.plot svg'); await m.page.waitForTimeout(600); await snap(m.page, '5-phone-dark');
+    const d = await person(browser, 'owner', { viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
+    await d.signIn(); await d.page.waitForSelector('.plot svg'); await d.page.waitForTimeout(600); await snap(d.page, '6-desktop-dark');
+    await d.page.click('nav >> text=Analytics'); await d.page.waitForSelector('.barlist'); await d.page.waitForTimeout(600); await d.page.screenshot({ path: `${process.env.SHOTS}/6-analytics-dark.png`, fullPage: true });
+    await d.page.click('.fold-btn'); await d.page.click('nav a[title="Users"]'); await d.page.waitForSelector('tbody tr'); await d.page.waitForTimeout(500); await snap(d.page, '6-users-narrow-dark');
+    const tb = await person(browser, 'owner', { viewport: { width: 820, height: 1100 } });
+    await tb.signIn(); await tb.page.waitForSelector('.plot svg'); await tb.page.waitForTimeout(600); await snap(tb.page, '7-tablet');
+  }
   t('no script errors in any session', [o, f, m].every((x) => x.errors.length === 0), [o, f, m].map((x) => x.errors).flat().join(' | '));
 } catch (e) { t('test run', false, e.stack); }
 finally {

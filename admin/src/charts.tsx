@@ -12,7 +12,7 @@ function useWidth() {
   }, []);
   return [ref, w] as const;
 }
-const nice = (max: number) => { if (max <= 4) return 4; const p = 10 ** Math.floor(Math.log10(max)); const m = max / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 4 ? 4 : m <= 5 ? 5 : m <= 8 ? 8 : 10) * p; };
+const nice = (max: number) => { for (let p = 1; ; p *= 10) for (const m of [1, 2, 5]) if (m * p * 4 >= max) return m * p * 4; };   // top of the axis: four equal whole-number steps
 
 export type Series = { key: string; label: string; values: number[] };
 export function ChartCard({ title, about, legend, children, actions }: { title: string; about?: string; legend?: { label: string; slot: number }[]; children: ReactNode; actions?: ReactNode }) {

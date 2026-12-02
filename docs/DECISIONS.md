@@ -253,3 +253,8 @@ Date · decision · why. Newest at the bottom.
 - **Gate before the sign-in page: not possible on Expo Hosting as it is.** Tested: Expo serves static files before any server code and ignores `_headers`. Options for the founder (not chosen yet): (A) keep Expo Hosting as is: the public part is an empty sign-in shell, all protection is on the server, free; (B) put the admin site on its own web address behind an access wall such as Cloudflare Access (free up to 50 people), which asks for an approved email before the page even loads; needs a domain name and moving the admin site's hosting off the plain `expo.app` address. Recommendation: A now, B when the company domain exists.
 - The hosting experiment for this briefly broke the live admin address (about 2 minutes, 404) and was put right with a normal deploy. Rule from now on: no hosting experiments on the production address.
 - Real payments stay off (test mode on).
+
+## 2 Dec 2026 — Admin redesign, first pass
+- Redesign applied through one shared design system and the page frame, not page by page, so nothing working was rebuilt. Charts are our own small SVG components (no chart library: fewer outside scripts on a security-sensitive site) and show backend numbers only.
+- Admin look: light / dark / match this computer, chosen in the top bar (a display preference kept in the browser).
+- Order of work stays: missing functions first, visual polish in passes.
