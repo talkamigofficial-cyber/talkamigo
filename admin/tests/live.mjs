@@ -29,7 +29,7 @@ try {
   await page.waitForSelector('.tile .num', { timeout: 20000 });
   await page.waitForFunction(() => ![...document.querySelectorAll('.num')].some((n) => n.textContent === '…'));
   t('real sign-in on the live site reaches the overview', /^\d+$/.test(await page.textContent('.num')));
-  t('analyst sees only the overview and analytics', (await page.$$eval('nav a', (a) => a.map((x) => x.textContent))).join() === 'Overview,Analytics');
+  t('analyst sees only the overview and analytics', (await page.$$eval('nav a', (a) => a.map((x) => x.textContent))).join() === 'Overview,Analytics,My security');
   await page.click('nav >> text=Analytics'); await page.waitForSelector('text=Sign-up, step by step');
   t('analytics shows the sign-up steps', (await page.textContent('main')).includes('Finished sign-up'));
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/analytics.png', fullPage: true });

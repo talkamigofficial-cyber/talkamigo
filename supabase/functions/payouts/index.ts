@@ -131,7 +131,11 @@ Deno.serve(async (req) => {
     const prof = (await db('/rest/v1/profiles?id=eq.' + uid + '&select=country_code,role,display_name'))[0];
     // team actions (admin website): checked against the staff list and the role's permissions, not the app profile
     const TEAM_ACTIONS = ['approve', 'retry', 'balance'];
-    const allowed = (perm: string) => db('/rest/v1/rpc/uid_has_perm', { method: 'POST', body: JSON.stringify({ p_uid: uid, p_perm: perm }) }).then((v) => v === true);
+    const aal = (() => { try { return JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal; } catch { return 'aal1'; } })();
+    const allowed = async (perm: string) => {   // the permission, and the second sign-in step when this person has to use it
+      if ((await db('/rest/v1/rpc/uid_has_perm', { method: 'POST', body: JSON.stringify({ p_uid: uid, p_perm: perm }) })) !== true) return false;
+      return aal === 'aal2' || (await db('/rest/v1/rpc/uid_needs_two_step', { method: 'POST', body: JSON.stringify({ p_uid: uid }) })) !== true;
+    };
     if (!prof && !TEAM_ACTIONS.includes(body.action)) return json({ error: 'no_profile' }, 400);
     if (body.action === 'balance') {   // TalkAmigo's own Stripe balance (no personal data)
       if (!(await allowed('money.read'))) return json({ error: 'team_only' }, 403);

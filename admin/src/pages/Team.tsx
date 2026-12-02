@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { explain, rpc } from '../api';
 import { Confirm, Notice, Page, useLoad, when } from '../ui';
 
-type Staff = { email: string; role: string; active: boolean; linked: boolean; added_at: string; last_seen_at: string | null; me: boolean; display_name: string | null };
+type Staff = { email: string; role: string; active: boolean; linked: boolean; added_at: string; last_seen_at: string | null; me: boolean; display_name: string | null; two_step: boolean };
 type Role = { key: string; label: string; about: string; permissions: string[] };
 type Change = { email: string; role: string; active: boolean; text: string; danger: boolean };
 
@@ -58,9 +58,13 @@ export function Team() {
                     {roles.data?.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
                   </select>)}
                 </td>
-                <td>{!s.active ? <span className="pill grey">Switched off</span> : s.linked ? <span className="pill ok">Active</span> : <span className="pill grey">Has not signed in yet</span>}</td>
+                <td>{!s.active ? <span className="pill grey">Switched off</span> : s.linked ? <><span className="pill ok">Active</span>{s.two_step ? <span className="pill dark">Two-step on</span> : <span className="pill grey">No two-step</span>}</> : <span className="pill grey">Has not signed in yet</span>}</td>
                 <td>{when(s.last_seen_at)}</td>
-                <td>{!s.me && (s.active
+                <td>{!s.me && s.two_step && <button className="btn small" disabled={busy} onClick={async () => {
+                    if (!window.confirm(`Remove two-step sign-in for ${s.email}? They are signed out and can set it up again. Only do this if you are sure it is really them asking.`)) return;
+                    setBusy(true); setProblem(''); setSaved('');
+                    try { await rpc('admin_two_step_reset', { p_email: s.email }); setSaved(`Two-step sign-in removed for ${s.email}.`); await staff.reload(); } catch (e) { setProblem(explain(e)); }
+                    setBusy(false); }}>Reset two-step</button>} {!s.me && (s.active
                   ? <button className="btn small danger" onClick={() => setChange({ email: s.email, role: s.role, active: false, text: `Remove access for ${s.email}? They are locked out at once.`, danger: true })}>Remove access</button>
                   : <button className="btn small" onClick={() => setChange({ email: s.email, role: s.role, active: true, text: `Give access back to ${s.email} as ${label(s.role)}?`, danger: false })}>Give access back</button>)}
                 </td>

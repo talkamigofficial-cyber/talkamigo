@@ -95,7 +95,7 @@ try {
   await o.page.waitForSelector('.tile .num');
   await o.page.waitForFunction(() => ![...document.querySelectorAll('.num')].some((n) => n.textContent === '…'));
   const nav = await o.page.$$eval('nav a', (a) => a.map((x) => x.textContent));
-  t('owner sees every section', nav.join() === 'Overview,Users,Money,Analytics,Reports,Plans, gifts & coins,Website,App settings,Team & roles,Audit log', nav);
+  t('owner sees every section', nav.join() === 'Overview,Users,Money,Analytics,Reports,Plans, gifts & coins,Website,App settings,Team & roles,Audit log,My security', nav);
   const nums = await o.page.$$eval('.num', (n) => n.map((x) => x.textContent));
   t('overview shows real numbers', nums.length === 7 && nums.every((n) => /^\d+$/.test(n)), nums);
   t('sign-in written to the audit log', q(`select count(*) as n from admin_audit_log where action='admin.sign_in' and target='${P.owner[1]}'`)[0].n === 1);
@@ -139,7 +139,7 @@ try {
   const f = await person(browser, 'finance');
   await f.signIn(); await f.page.waitForSelector('.tile');
   const fnav = await f.page.$$eval('nav a', (a) => a.map((x) => x.textContent));
-  t('finance sees only its sections', fnav.join() === 'Overview,Users,Money,Analytics,Audit log', fnav);
+  t('finance sees only its sections', fnav.join() === 'Overview,Users,Money,Analytics,Audit log,My security', fnav);
   await f.page.goto(BASE + '/#/team'); await f.page.waitForSelector('text=Page not found');
   t('finance cannot open Team by typing its address', true);
   const direct = await f.page.evaluate(async () => {

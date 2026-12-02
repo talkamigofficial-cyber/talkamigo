@@ -7,6 +7,7 @@ type Row = { key: string; value: unknown; updated_at: string };
 
 // Plain-English names. A key missing here still shows (with its raw name), so new settings never disappear.
 const ABOUT: Record<string, [group: string, label: string, help: string]> = {
+  admin_two_step_required: ['Team security', 'Two-step sign-in compulsory for the team', 'When on, nobody on the team gets in without an authenticator app. Set yours up first (My security).'],
   min_age: ['Accounts', 'Minimum age', 'Years. Checked by the server at sign-up.'],
   username_change_days: ['Accounts', 'Days between username changes', ''],
   max_native_languages: ['Accounts', 'Native languages allowed', ''],

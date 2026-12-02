@@ -15,8 +15,9 @@ import { Analytics } from './pages/Analytics';
 import { Settings } from './pages/Settings';
 import { Team } from './pages/Team';
 import { Audit } from './pages/Audit';
+import { Security, TwoStepGate, type TwoStep } from './pages/Security';
 
-type Gate = { state: 'loading' } | { state: 'signedOut'; note?: string } | { state: 'denied'; email: string } | { state: 'in'; me: Me };
+type Gate = { state: 'loading' } | { state: 'signedOut'; note?: string } | { state: 'denied'; email: string } | { state: 'in'; me: Me; two: TwoStep } | { state: 'second'; two: TwoStep };
 
 const PAGES = [
   { path: '', label: 'Overview', perm: null, el: (me: Me) => <Overview me={me} /> },
@@ -48,8 +49,10 @@ export function App() {
     try {
       const me = await rpc<Me | null>('admin_me');
       if (!me) return setGate({ state: 'denied', email: data.session.user.email ?? '' });
+      const two = (await rpc<TwoStep | null>('admin_two_step')) ?? { enrolled: false, required: false, passed: false };
+      if (two.required && !two.passed) return setGate({ state: 'second', two });
       if (justSignedIn) void rpc('admin_signed_in').catch(() => {});
-      setGate({ state: 'in', me });
+      setGate({ state: 'in', me, two });
     } catch (e) {
       setGate({ state: 'signedOut', note: explain(e) });
     }
@@ -77,6 +80,7 @@ export function App() {
 
   if (gate.state === 'loading') return <div className="center"><p className="muted">Loading…</p></div>;
   if (gate.state === 'signedOut') return <SignIn note={gate.note} onDone={() => check(true)} />;
+  if (gate.state === 'second') return <TwoStepGate state={gate.two} onDone={() => check(true)} onSignOut={() => signOut()} />;
   if (gate.state === 'denied') {
     return (
       <div className="center"><div className="card narrow">
@@ -99,6 +103,7 @@ export function App() {
         {ENV_NAME !== 'production' && <span className="env" title="Which backend this site is connected to">{ENV_NAME} data</span>}
         <nav aria-label="Sections">
           {pages.map((p) => <a key={p.path} href={'#/' + p.path} className={p === page ? 'on' : ''} aria-current={p === page ? 'page' : undefined}>{p.label}</a>)}
+          <a href="#/security" className={path === 'security' ? 'on' : ''}>My security</a>
         </nav>
         <div className="who">
           <b>{me.display_name ?? me.email}</b>
@@ -107,7 +112,7 @@ export function App() {
           <button className="btn small" onClick={() => signOut()}>Sign out</button>
         </div>
       </aside>
-      <main>{page && userId ? <UserDetail me={me} id={userId} key={userId} /> : page ? page.el(me) : <section className="page"><h1>Page not found</h1><p><a href="#/">Back to the overview</a></p></section>}</main>
+      <main>{path === 'security' ? <Security state={gate.two} onChange={() => check()} /> : page && userId ? <UserDetail me={me} id={userId} key={userId} /> : page ? page.el(me) : <section className="page"><h1>Page not found</h1><p><a href="#/">Back to the overview</a></p></section>}</main>
     </div>
   );
 }
