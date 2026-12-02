@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { can, explain, rpc, supabase, type Me } from './api';
 import { ENV_NAME, IDLE_MINUTES } from './config';
 import { Logo, Notice } from './ui';
+import { Icon } from './icons';
 import { Overview } from './pages/Overview';
 import { Users } from './pages/Users';
 import { UserDetail } from './pages/UserDetail';
@@ -20,17 +21,28 @@ import { CodePrompt, Security, TwoStepGate, type TwoStep } from './pages/Securit
 type Gate = { state: 'loading' } | { state: 'signedOut'; note?: string } | { state: 'denied'; email: string } | { state: 'in'; me: Me; two: TwoStep } | { state: 'second'; two: TwoStep };
 
 const PAGES = [
-  { path: '', label: 'Overview', perm: null, el: (me: Me) => <Overview me={me} /> },
-  { path: 'users', label: 'Users', perm: 'users.read', el: () => <Users /> },
-  { path: 'money', label: 'Money', perm: 'money.read', el: (me: Me) => <Money me={me} /> },
-  { path: 'analytics', label: 'Analytics', perm: 'analytics.read', el: () => <Analytics /> },
-  { path: 'reports', label: 'Reports', perm: 'moderation.read', el: (me: Me) => <Reports me={me} /> },
-  { path: 'catalogue', label: 'Plans, gifts & coins', perm: 'config.read', el: (me: Me) => <Catalogue me={me} /> },
-  { path: 'website', label: 'Website', perm: 'website.read', el: (me: Me) => <Website me={me} /> },
-  { path: 'settings', label: 'App settings', perm: 'config.read', el: (me: Me) => <Settings me={me} /> },
-  { path: 'team', label: 'Team & roles', perm: 'staff.manage', el: () => <Team /> },
-  { path: 'audit', label: 'Audit log', perm: 'audit.read', el: () => <Audit /> },
+  { path: '', label: 'Overview', group: '', icon: 'home', perm: null, el: (me: Me) => <Overview me={me} /> },
+  { path: 'users', label: 'Users', group: 'People', icon: 'users', perm: 'users.read', el: () => <Users /> },
+  { path: 'reports', label: 'Reports', group: 'People', icon: 'flag', perm: 'moderation.read', el: (me: Me) => <Reports me={me} /> },
+  { path: 'money', label: 'Money', group: 'Money', icon: 'wallet', perm: 'money.read', el: (me: Me) => <Money me={me} /> },
+  { path: 'catalogue', label: 'Plans, gifts & coins', group: 'Money', icon: 'gift', perm: 'config.read', el: (me: Me) => <Catalogue me={me} /> },
+  { path: 'analytics', label: 'Analytics', group: 'Growth', icon: 'chart', perm: 'analytics.read', el: () => <Analytics /> },
+  { path: 'website', label: 'Website', group: 'Growth', icon: 'globe', perm: 'website.read', el: (me: Me) => <Website me={me} /> },
+  { path: 'settings', label: 'App settings', group: 'System', icon: 'sliders', perm: 'config.read', el: (me: Me) => <Settings me={me} /> },
+  { path: 'team', label: 'Team & roles', group: 'System', icon: 'shield', perm: 'staff.manage', el: () => <Team /> },
+  { path: 'audit', label: 'Audit log', group: 'System', icon: 'list', perm: 'audit.read', el: () => <Audit /> },
 ] as const;
+
+// Look: light, dark or the computer's own setting. Only a display preference, kept in this browser.
+type Theme = 'light' | 'dark' | 'system';
+function useTheme() {
+  const [theme, setTheme] = useState<Theme>(() => { const t = localStorage.getItem('ta_admin_theme'); return t === 'light' || t === 'dark' ? t : 'system'; });
+  useEffect(() => {
+    if (theme === 'system') { delete document.documentElement.dataset.theme; localStorage.removeItem('ta_admin_theme'); }
+    else { document.documentElement.dataset.theme = theme; localStorage.setItem('ta_admin_theme', theme); }
+  }, [theme]);
+  return [theme, setTheme] as const;
+}
 
 function useHashPath() {
   const read = () => window.location.hash.replace(/^#\/?/, '');
@@ -42,6 +54,10 @@ function useHashPath() {
 export function App() {
   const [gate, setGate] = useState<Gate>({ state: 'loading' });
   const path = useHashPath();
+  const [theme, setTheme] = useTheme();
+  const [mini, setMiniState] = useState(() => localStorage.getItem('ta_admin_side') === 'mini');
+  const setMini = (v: boolean) => { setMiniState(v); localStorage.setItem('ta_admin_side', v ? 'mini' : 'full'); };
+  const [open, setOpen] = useState(false);
 
   const check = useCallback(async (justSignedIn = false) => {
     const { data } = await supabase.auth.getSession();
@@ -96,23 +112,39 @@ export function App() {
   const pages = PAGES.filter((p) => !p.perm || can(me, p.perm));
   const userId = /^users\/([0-9a-f-]{36})$/i.exec(path)?.[1];
   const page = pages.find((p) => p.path === (userId ? 'users' : path));
+  const title = path === 'security' ? 'My security' : page?.label ?? 'Not found';
+  const initial = (me.display_name ?? me.email).trim().charAt(0).toUpperCase();
   return (
-    <div className="shell">
+    <div className={'shell' + (mini ? ' mini' : '') + (open ? ' open' : '')}>
       <aside className="side">
-        <Logo />
+        <div className="sidehead"><Logo /><span className="mark" translate="no" aria-hidden>TA</span></div>
         {ENV_NAME !== 'production' && <span className="env" title="Which backend this site is connected to">{ENV_NAME} data</span>}
-        <nav aria-label="Sections">
-          {pages.map((p) => <a key={p.path} href={'#/' + p.path} className={p === page ? 'on' : ''} aria-current={p === page ? 'page' : undefined}>{p.label}</a>)}
-          <a href="#/security" className={path === 'security' ? 'on' : ''}>My security</a>
+        <nav aria-label="Sections" onClick={() => setOpen(false)}>
+          {pages.map((p, i) => [
+            p.group && p.group !== pages[i - 1]?.group ? <div className="navgroup" key={'g' + p.group}>{p.group}</div> : null,
+            <a key={p.path} href={'#/' + p.path} title={p.label} className={p === page ? 'on' : ''} aria-current={p === page ? 'page' : undefined}><Icon name={p.icon} /><span>{p.label}</span></a>,
+          ])}
+          {pages[pages.length - 1]?.group !== 'System' && <div className="navgroup">System</div>}
+          <a href="#/security" title="My security" className={path === 'security' ? 'on' : ''}><Icon name="lock" /><span>My security</span></a>
         </nav>
-        <div className="who">
-          <b>{me.display_name ?? me.email}</b>
-          {me.display_name && <span className="muted">{me.email}</span>}
-          <span className="pill">{me.role_label}</span>
-          <button className="btn small" onClick={() => signOut()}>Sign out</button>
+        <div className="who" title={me.email}>
+          <span className="avatar" aria-hidden>{initial}</span>
+          <div><b>{me.display_name ?? me.email}</b><span className="muted">{me.role_label}</span></div>
         </div>
       </aside>
-      <main>{path === 'security' ? <Security state={gate.two} onChange={() => check()} /> : page && userId ? <UserDetail me={me} id={userId} key={userId} /> : page ? page.el(me) : <section className="page"><h1>Page not found</h1><p><a href="#/">Back to the overview</a></p></section>}</main>
+      <button className="scrim" aria-label="Close menu" onClick={() => setOpen(false)} />
+      <div className="body">
+        <header className="top">
+          <button className="btn icon menu-btn" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}><Icon name="menu" /></button>
+          <button className="btn icon fold-btn" aria-label={mini ? 'Widen the menu' : 'Narrow the menu'} aria-pressed={mini} onClick={() => setMini(!mini)}><Icon name="side" /></button>
+          <div className="crumb"><span className="muted hide-s">TalkAmigo Admin / </span>{title}</div>
+          <div className="seg" role="group" aria-label="Look">
+            {(['light', 'dark', 'system'] as const).map((t) => <button key={t} aria-pressed={theme === t} aria-label={t === 'system' ? 'Match this computer' : t === 'light' ? 'Light' : 'Dark'} title={t === 'system' ? 'Match this computer' : t === 'light' ? 'Light' : 'Dark'} onClick={() => setTheme(t)}><Icon name={t === 'light' ? 'sun' : t === 'dark' ? 'moon' : 'screen'} size={16} /></button>)}
+          </div>
+          <button className="btn small" onClick={() => signOut()}><Icon name="out" size={15} />Sign out</button>
+        </header>
+        <main>{path === 'security' ? <Security state={gate.two} onChange={() => check()} /> : page && userId ? <UserDetail me={me} id={userId} key={userId} /> : page ? page.el(me) : <section className="page"><h1>Page not found</h1><p><a href="#/">Back to the overview</a></p></section>}</main>
+      </div>
       <CodePrompt />
     </div>
   );

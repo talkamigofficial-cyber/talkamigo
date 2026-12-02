@@ -13,9 +13,12 @@ const P = { owner: ['aaaaaaa1-0000-4000-8000-0000000000e1', 'e2e-owner@admintest
 const IDS = Object.values(P).map(([id]) => `'${id}'`).join(',');
 
 function q(sql) {
-  const out = execFileSync('curl', ['-s', '-X', 'POST', '-H', 'Authorization: Bearer proxy-injected', '-H', 'Content-Type: application/json',
-    `https://api.supabase.com/v1/projects/${REF}/database/query`, '-d', JSON.stringify({ query: sql })], { encoding: 'utf8' });
-  try { return JSON.parse(out); } catch { return { message: out }; }
+  for (let i = 0; ; i++) {   // the management interface limits how fast we may ask: wait and try again
+    const out = execFileSync('curl', ['-s', '-X', 'POST', '-H', 'Authorization: Bearer proxy-injected', '-H', 'Content-Type: application/json',
+      `https://api.supabase.com/v1/projects/${REF}/database/query`, '-d', JSON.stringify({ query: sql })], { encoding: 'utf8' });
+    if (out.includes('ThrottlerException') && i < 5) { execFileSync('sleep', ['15']); continue; }
+    try { return JSON.parse(out); } catch { return { message: out }; }
+  }
 }
 // as a fully signed-in session: second step passed, authenticator code just typed (the real two-step flow is tested in live4)
 const asUser = (uid, sql) => { const now = Math.floor(Date.now() / 1000);
@@ -97,7 +100,7 @@ try {
   await o.page.waitForSelector('.tile .num');
   await o.page.waitForFunction(() => ![...document.querySelectorAll('.num')].some((n) => n.textContent === '…'));
   const nav = await o.page.$$eval('nav a', (a) => a.map((x) => x.textContent));
-  t('owner sees every section', nav.join() === 'Overview,Users,Money,Analytics,Reports,Plans, gifts & coins,Website,App settings,Team & roles,Audit log,My security', nav);
+  t('owner sees every section', nav.join() === 'Overview,Users,Reports,Money,Plans, gifts & coins,Analytics,Website,App settings,Team & roles,Audit log,My security', nav);
   const nums = await o.page.$$eval('.num', (n) => n.map((x) => x.textContent));
   t('overview shows real numbers', nums.length >= 7 && nums.every((n) => /^\d+$/.test(n)), nums);
   t('sign-in written to the audit log', q(`select count(*) as n from admin_audit_log where action='admin.sign_in' and target='${P.owner[1]}'`)[0].n === 1);
@@ -165,7 +168,7 @@ try {
   await o.page.reload(); t('still signed out after reload', await o.page.isVisible('text=Team sign-in'));
   const m = await person(browser, 'owner', { viewport: { width: 390, height: 800 }, colorScheme: 'dark' });
   await m.signIn(); await m.page.waitForSelector('.tile');
-  for (const s of ['Users', 'App settings', 'Team & roles', 'Audit log']) { await m.page.click(`nav >> text=${s}`); await m.page.waitForSelector('.page h1'); await m.page.waitForTimeout(700); }
+  for (const s of ['Users', 'App settings', 'Team & roles', 'Audit log']) { await m.page.click('.menu-btn'); await m.page.waitForTimeout(350); await m.page.click(`nav >> text=${s}`); await m.page.waitForSelector('.page h1'); await m.page.waitForTimeout(700); }
   t('phone width: page does not scroll sideways', await noSideScroll(m.page));
   await shot(m.page, '5-phone-dark');
   t('no script errors in any session', [o, f, m].every((x) => x.errors.length === 0), [o, f, m].map((x) => x.errors).flat().join(' | '));
