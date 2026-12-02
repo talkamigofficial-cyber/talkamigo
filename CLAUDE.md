@@ -20,6 +20,7 @@
 8. **Every feature needs:** a short note in `/docs/features/`, the definition of done (section 13), and at least basic tests.
 9. If something in this brief is unclear or conflicts, **stop and ask**. Don't guess.
 10. Keep a running `/docs/DECISIONS.md` log: date, decision, why.
+11. **App and admin website grow together (founder, 2 Dec 2026).** Every new feature, module or business function gets an admin check before it's built, recorded in `/docs/ADMIN.md`: who can manage it (team roles), what can change without an app update (`app_config` / feature flags), what we measure (analytics events), what can be reported or moderated, security rules, what goes in the audit log, and day-to-day operations (queues, retries, refunds, support). Routine changes (prices, limits, texts, switches, approvals, banners) must never need a code change: they go in `app_config` or the admin website. Anything the admin website will need gets its server side (tables, functions, audit) built with the feature, even if the admin screen comes later.
 
 ---
 
@@ -619,6 +620,7 @@ See **`ROADMAP.md`**. Work through it top to bottom.
 - Server enforces permissions; blocked users can't interact.
 - Handles no internet, loading and empty states (empty states use the mascot + friendly copy).
 - Has tests for the logic; money features have tests for duplicates, refunds and restores.
+- Admin check done (rule 11): its row in `/docs/ADMIN.md` is filled in, routine settings are in `app_config`, and team actions are written to the audit log.
 - Committed to Git with a note in `/docs/features/`.
 
 ---

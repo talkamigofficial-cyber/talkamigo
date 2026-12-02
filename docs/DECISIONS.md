@@ -206,3 +206,9 @@ Date · decision · why. Newest at the bottom.
 - Founder: teachers are paid **daily** by default; to change it they do it themselves on Stripe ("Open my Stripe": one-time secure link to their own Stripe page with payday, bank details, documents). The in-app schedule picker is removed; the payday shown is read from Stripe.
 - When Stripe needs details to confirm it's them (now, or soon with a date), the Wallet shows a notice explaining why ("Stripe sometimes asks for information, like a photo of your ID…") with "Update my details on Stripe". A reminder also appears once when the app opens if payouts are at risk.
 - Every transfer is labelled in Stripe: "Lesson earnings · @username · N lessons · dates".
+
+## 2 Dec 2026 — App and admin website grow together (rule 11)
+- Founder: every new feature, module or business function gets an admin check (permissions, remote configuration, analytics, moderation, security, audit log, operations), and routine changes must never need a code change.
+- Added rule 11 to CLAUDE.md and to the definition of done; `docs/ADMIN.md` is the register (checklist, foundation, every existing feature with gaps).
+- Built the foundation: `admin_audit_log` written only by database triggers (settings, staff/teacher/plan changes, cash-outs, teacher payouts), readable by the team, editable by no one; `is_team()`.
+- Biggest gaps found: profile photos go public without a check; teacher approval isn't on the server yet; reminder email texts and one country list are still in code; no analytics yet.
