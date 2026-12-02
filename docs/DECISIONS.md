@@ -212,6 +212,7 @@ Date · decision · why. Newest at the bottom.
 - Added rule 11 to CLAUDE.md and to the definition of done; `docs/ADMIN.md` is the register (checklist, foundation, every existing feature with gaps).
 - Built the foundation: `admin_audit_log` written only by database triggers (settings, staff/teacher/plan changes, cash-outs, teacher payouts), readable by the team, editable by no one; `is_team()`.
 - Biggest gaps found: profile photos go public without a check; teacher approval isn't on the server yet; reminder email texts and one country list are still in code; no analytics yet.
+
 ## 2 Dec 2026 — One ecosystem: app, public website, private admin site, shared backend
 - Founder's architecture: **Private Admin Website** (owners and authorised staff) → **Shared Backend** (Supabase: database, sign-in, permissions, server functions) → **Mobile Application** (iOS and Android) and **Public Website** (talkamigo.com).
 - Three separate apps in this repo, each built and deployed on its own: `src/` (mobile app, exists), `admin/` (private admin site, includes the website's content management), `website/` (public website). No second user database, payment system or backend: staff sign in with their TalkAmigo account and the server checks `profiles.role` on every action.
