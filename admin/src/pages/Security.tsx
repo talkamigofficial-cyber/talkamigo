@@ -74,15 +74,12 @@ function Enrol({ onDone }: { onDone: () => void }) {
   return (
     <form onSubmit={confirm}>
       <ol className="steps">
-        <li><b>Using this phone or computer?</b> Tap the button. Your phone opens its own code app (on iPhone: Passwords) and adds TalkAmigo Admin by itself.<br />
-          <a className="btn primary" href={f.uri} style={{ marginTop: 8, textDecoration: 'none' }}>Add to my code app</a>
-          <details style={{ marginTop: 10 }}><summary className="muted small">Other ways (scan from another screen, or type a key)</summary>
-            <p className="small">Open an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, or Passwords on iPhone) and scan this square:</p>
-            <img className="qr" src={f.qr.startsWith('data:') ? f.qr : 'data:image/svg+xml;utf8,' + encodeURIComponent(f.qr)} alt="QR code to scan with your authenticator app" width={180} height={180} />
-            <p className="muted small">Can't scan? Type this key into the app instead: <code className="break">{f.secret}</code>{' '}
-              <button type="button" className="btn small" onClick={() => { void navigator.clipboard?.writeText(f.secret).then(() => setCopied(true)).catch(() => {}); }}>{copied ? 'Copied' : 'Copy key'}</button></p>
-          </details></li>
-        <li><label htmlFor="first">Come back here and type the 6-digit code the app shows</label>
+        <li>On your phone, open an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, or the Passwords app on iPhone).</li>
+        <li>Scan this square with it:<br /><img className="qr" src={f.qr.startsWith('data:') ? f.qr : 'data:image/svg+xml;utf8,' + encodeURIComponent(f.qr)} alt="QR code to scan with your authenticator app" width={180} height={180} />
+          <br /><span className="muted small">Can't scan? Type this key into the app instead: <code className="break">{f.secret}</code>{' '}
+            <button type="button" className="btn small" onClick={() => { void navigator.clipboard?.writeText(f.secret).then(() => setCopied(true)).catch(() => {}); }}>{copied ? 'Copied' : 'Copy key'}</button></span>
+          <br /><span className="muted small">Reading this on the same phone? <a href={f.uri}>Add to my code app</a> does it in one tap.</span></li>
+        <li><label htmlFor="first">Type the 6-digit code the app now shows</label>
           <input id="first" className="code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(clean(e.target.value))} /></li>
       </ol>
       {error && <Notice>{error}</Notice>}

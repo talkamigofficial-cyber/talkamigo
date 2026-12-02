@@ -44,7 +44,7 @@ try {
   await emailStep(); await page.waitForSelector('h1:has-text("Set up two-step sign-in")', { timeout: 20000 });
   t('first sign-in: the email code alone does not get in, set-up is compulsory', !(await page.$('nav a')));
   t('server refuses everything until it is set up', (await call('admin_money_overview')) >= 400 && (await call('admin_users')) >= 400 && (await pay()) === 403);
-  await page.waitForSelector('text=Add to my code app'); await page.click('summary');
+  await page.waitForSelector('img.qr');
   t('one-tap link for the phone\'s own code app', (await page.getAttribute('a:has-text("Add to my code app")', 'href')).startsWith('otpauth://totp/'));
   const secret = (await page.textContent('ol.steps code')).trim();
   // this test machine's internet address changes between requests, which the sign-in system refuses on purpose: keep trying
