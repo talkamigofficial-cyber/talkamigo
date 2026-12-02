@@ -62,3 +62,15 @@ export function Confirm({ title, children, confirmLabel, danger, busy, onConfirm
     </div>
   );
 }
+
+// Money is stored in the smallest unit (pence, cents). 1999 + 'gbp' -> £19.99
+export function money(minor: number | null | undefined, currency: string | null | undefined) {
+  const v = (minor ?? 0) / 100;
+  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: (currency || 'eur').toUpperCase() }).format(v); }
+  catch { return v.toFixed(2) + ' ' + (currency ?? ''); }
+}
+export const num = (n: number | null | undefined) => (n ?? 0).toLocaleString();
+
+export function Stat({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
+  return <div className="stat"><span className="muted">{label}</span><b>{value}</b>{note && <span className="muted small">{note}</span>}</div>;
+}

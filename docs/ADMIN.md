@@ -70,3 +70,11 @@ The app and the admin website grow together. **Before** a feature is built, it g
 - Audit log:
 - Operations (admin pages / queues):
 ```
+
+## Built 2 Dec 2026: Money and user management
+| Area | Who (permission) | Without an app update | Measured | Moderated / reported | Audit log | Day-to-day |
+|---|---|---|---|---|---|---|
+| Cash-outs | see: `money.read`; approve / decline: `money.approve` (owner, admin, finance); never your own | tiers, monthly limit, hold days in `app_config` | waiting / sent / failed totals on Money | declined with a reason shown to the team | status changes + who | queue on Money → Cash-outs; "Check with Stripe" for stuck ones |
+| Teacher earnings | `money.read` | share, hold, currency in `app_config` | owed / ready / sent per teacher | — | payouts logged | automatic; problems flagged per teacher |
+| Suspending accounts | `users.write` or `moderation.act` | — | — | reason required, history on the user page | `user.suspended` / `user.unsuspended` | Users → person → Suspend / Lift |
+| Plan / teacher by hand | `users.write` (owner, admin) | — | — | reason required | `profile.*` + reason | Users → person |

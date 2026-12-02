@@ -74,7 +74,7 @@ q(`insert into auth.users (id, aud, role, email, email_confirmed_at, created_at,
   `('${id}','authenticated','authenticated','${e}',now(),now(),now(),'00000000-0000-0000-0000-000000000000')`).join(',')};
   insert into staff (email, role_key) values ('${P.owner[1]}','owner');`);
 const before = q("select value from app_config where key='cashouts_per_month'")[0].value;
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', detached: true });
 await new Promise((r) => setTimeout(r, 2500));
 const browser = await chromium.launch();
 try {
@@ -95,7 +95,7 @@ try {
   await o.page.waitForSelector('.tile .num');
   await o.page.waitForFunction(() => ![...document.querySelectorAll('.num')].some((n) => n.textContent === '…'));
   const nav = await o.page.$$eval('nav a', (a) => a.map((x) => x.textContent));
-  t('owner sees every section', nav.join() === 'Overview,Users,App settings,Team & roles,Audit log', nav);
+  t('owner sees every section', nav.join() === 'Overview,Users,Money,App settings,Team & roles,Audit log', nav);
   const nums = await o.page.$$eval('.num', (n) => n.map((x) => x.textContent));
   t('overview shows real numbers', nums.length === 7 && nums.every((n) => /^\d+$/.test(n)), nums);
   t('sign-in written to the audit log', q(`select count(*) as n from admin_audit_log where action='admin.sign_in' and target='${P.owner[1]}'`)[0].n === 1);
@@ -139,7 +139,7 @@ try {
   const f = await person(browser, 'finance');
   await f.signIn(); await f.page.waitForSelector('.tile');
   const fnav = await f.page.$$eval('nav a', (a) => a.map((x) => x.textContent));
-  t('finance sees only its sections', fnav.join() === 'Overview,Users,Audit log', fnav);
+  t('finance sees only its sections', fnav.join() === 'Overview,Users,Money,Audit log', fnav);
   await f.page.goto(BASE + '/#/team'); await f.page.waitForSelector('text=Page not found');
   t('finance cannot open Team by typing its address', true);
   const direct = await f.page.evaluate(async () => {
@@ -169,7 +169,7 @@ try {
   t('no script errors in any session', [o, f, m].every((x) => x.errors.length === 0), [o, f, m].map((x) => x.errors).flat().join(' | '));
 } catch (e) { t('test run', false, e.stack); }
 finally {
-  await browser.close(); server.kill();
+  await browser.close(); try { process.kill(-server.pid); } catch {}
   q(`update app_config set value='${before}'::jsonb where key='cashouts_per_month';`);
   q("delete from admin_audit_log where action='app_config.update' and target='cashouts_per_month' and at > now() - interval '10 minutes';");
   clean();

@@ -6,6 +6,8 @@ import { ENV_NAME, IDLE_MINUTES } from './config';
 import { Logo, Notice } from './ui';
 import { Overview } from './pages/Overview';
 import { Users } from './pages/Users';
+import { UserDetail } from './pages/UserDetail';
+import { Money } from './pages/Money';
 import { Settings } from './pages/Settings';
 import { Team } from './pages/Team';
 import { Audit } from './pages/Audit';
@@ -15,6 +17,7 @@ type Gate = { state: 'loading' } | { state: 'signedOut'; note?: string } | { sta
 const PAGES = [
   { path: '', label: 'Overview', perm: null, el: (me: Me) => <Overview me={me} /> },
   { path: 'users', label: 'Users', perm: 'users.read', el: () => <Users /> },
+  { path: 'money', label: 'Money', perm: 'money.read', el: (me: Me) => <Money me={me} /> },
   { path: 'settings', label: 'App settings', perm: 'config.read', el: (me: Me) => <Settings me={me} /> },
   { path: 'team', label: 'Team & roles', perm: 'staff.manage', el: () => <Team /> },
   { path: 'audit', label: 'Audit log', perm: 'audit.read', el: () => <Audit /> },
@@ -79,7 +82,8 @@ export function App() {
 
   const me = gate.me;
   const pages = PAGES.filter((p) => !p.perm || can(me, p.perm));
-  const page = pages.find((p) => p.path === path);
+  const userId = /^users\/([0-9a-f-]{36})$/i.exec(path)?.[1];
+  const page = pages.find((p) => p.path === (userId ? 'users' : path));
   return (
     <div className="shell">
       <aside className="side">
@@ -95,7 +99,7 @@ export function App() {
           <button className="btn small" onClick={() => signOut()}>Sign out</button>
         </div>
       </aside>
-      <main>{page ? page.el(me) : <section className="page"><h1>Page not found</h1><p><a href="#/">Back to the overview</a></p></section>}</main>
+      <main>{page && userId ? <UserDetail me={me} id={userId} key={userId} /> : page ? page.el(me) : <section className="page"><h1>Page not found</h1><p><a href="#/">Back to the overview</a></p></section>}</main>
     </div>
   );
 }

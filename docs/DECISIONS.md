@@ -227,3 +227,11 @@ Date · decision · why. Newest at the bottom.
 - Staff are listed by email in a `staff` table with named roles and permissions (migration 0015); `profiles.role` follows it. The first owner of each environment is added by hand in the database (no email in Git).
 - Sign-in: the same Supabase email code as the app. Session ends with the browser tab or after 30 minutes idle.
 - Hosting, the production backend and two-step sign-in are still to approve with the founder.
+
+## 2 Dec 2026 — Admin website online; Money and user management
+- **Where it lives:** https://talkamigo-admin.expo.app (Expo's free web hosting, same Expo account as the app; no new account or bill). It is a static site with no secret keys inside; the dev backend is the only one it talks to for now. Deploy: `cd admin && npm run build && npx eas-cli deploy --prod`.
+- **Approving a cash-out now needs the `money.approve` permission** (owner, admin, finance). Before, any team profile passed the check, so a support or editor account could have approved money. Fixed in the database (`claim_cashout`) and in the `payouts` server function (approve / retry / new read-only `balance`).
+- **Declining a cash-out** is a team action with a required reason; the Diamonds go back once (same idempotency key as a failed transfer).
+- **Suspending an account** uses the sign-in system's own ban (works with every app version): signed out everywhere, no new sign-in, hidden from other people; Coins and Diamonds are kept. Who can: owner, admin, moderator. Timed (1/7/30 days) or until lifted. Team members can't be suspended (remove access first).
+- **Plan and teacher status set by hand** need `users.write` (owner, admin) and a reason; both go in the audit log. Why: goodwill gestures and teacher approval until the purchase and teacher-application flows exist on the server.
+- Not built because the app has no server data for them yet: rooms, Flicks, gifts catalogue, reports/moderation queue, subscriptions from the stores. The admin site shows nothing invented for these.

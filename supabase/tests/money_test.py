@@ -6,14 +6,15 @@ R=[]
 def t(name, got, want):
   ok = want in str(got); R.append(ok); print(('PASS' if ok else 'FAIL'), name, '->', str(got)[:160])
 def clean():
-  q(f"delete from currency_transactions where user_id in ('{U}','{T}'); delete from cash_outs where user_id in ('{U}','{T}'); delete from payout_accounts where user_id in ('{U}','{T}'); delete from auth.users where id in ('{U}','{T}');")
+  q(f"delete from currency_transactions where user_id in ('{U}','{T}'); delete from cash_outs where user_id in ('{U}','{T}'); delete from payout_accounts where user_id in ('{U}','{T}'); delete from staff where email like 'money-%@test.invalid'; delete from auth.users where id in ('{U}','{T}');")
 clean()
 q(f"""insert into auth.users (id, aud, role, email, email_confirmed_at, created_at, updated_at, instance_id) values
  ('{U}','authenticated','authenticated','money-u@test.invalid',now(),now(),now(),'00000000-0000-0000-0000-000000000000'),
  ('{T}','authenticated','authenticated','money-t@test.invalid',now(),now(),now(),'00000000-0000-0000-0000-000000000000');""")
 as_user(U,"select complete_signup('money_u','Mo','1990-01-01','FR',null,true,'man');")
 as_user(T,"select complete_signup('money_t','Team','1990-01-01','FR',null,true,'woman');")
-q(f"update profiles set role='team' where id='{T}';")
+q(f"update profiles set role='team' where id='{U}';")   # an old-style team profile with NO money permission
+q(f"insert into staff (email, role_key, user_id) values ('money-t@test.invalid','finance','{T}'), ('money-u@test.invalid','support','{U}');")
 q(f"insert into payout_accounts (user_id, stripe_account_id, country, payouts_enabled, details_submitted) values ('{U}','acct_test_money_u','FR',true,true);")
 q(f"""insert into currency_transactions (user_id,currency,amount,kind,available_at,idempotency_key) values
  ('{U}','diamonds',1500,'gift_received',now()-interval '20 days','t1'),
@@ -29,6 +30,8 @@ t('5 taps at once -> only 1 cash-out', sum('review' in o for o in out), '1')
 t('ledger never negative', q(f"select sum(amount) filter (where amount<0 or available_at<=now()) as a from currency_transactions where user_id='{U}';"), "500")
 co=q(f"select id from cash_outs where user_id='{U}';")[0]['id']
 t('user cannot claim (team only fn)', as_user(U,f"select claim_cashout('{co}','{U}');"), 'permission denied')
+t('support role cannot approve (needs money.approve)', q(f"select claim_cashout('{co}','{U}');"), 'not_allowed')
+q(f"update staff set role_key='finance' where user_id='{U}';")
 t('team cannot approve own', q(f"select claim_cashout('{co}','{U}');"), 'not_your_own')
 t('team claims', q(f"select (claim_cashout('{co}','{T}')).status as s;"), 'sending')
 t('second claim refused', q(f"select claim_cashout('{co}','{T}');"), 'not_in_review')

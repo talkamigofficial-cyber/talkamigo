@@ -129,7 +129,16 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   try {
     const prof = (await db('/rest/v1/profiles?id=eq.' + uid + '&select=country_code,role,display_name'))[0];
-    if (!prof) return json({ error: 'no_profile' }, 400);
+    // team actions (admin website): checked against the staff list and the role's permissions, not the app profile
+    const TEAM_ACTIONS = ['approve', 'retry', 'balance'];
+    const allowed = (perm: string) => db('/rest/v1/rpc/uid_has_perm', { method: 'POST', body: JSON.stringify({ p_uid: uid, p_perm: perm }) }).then((v) => v === true);
+    if (!prof && !TEAM_ACTIONS.includes(body.action)) return json({ error: 'no_profile' }, 400);
+    if (body.action === 'balance') {   // TalkAmigo's own Stripe balance (no personal data)
+      if (!(await allowed('money.read'))) return json({ error: 'team_only' }, 403);
+      const bal = await stripe('/balance', {}, 'GET');
+      const pick = (l: { amount: number; currency: string }[]) => (l || []).map((x) => ({ amount: x.amount, currency: x.currency }));
+      return json({ available: pick(bal.available), pending: pick(bal.pending), livemode: !!bal.livemode });
+    }
     let acct = (await db('/rest/v1/payout_accounts?user_id=eq.' + uid + '&select=*'))[0];
 
     if (body.action === 'onboard') {
@@ -216,13 +225,13 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === 'approve') {
-      if (!['team', 'admin'].includes(prof.role)) return json({ error: 'team_only' }, 403);
+      if (!(await allowed('money.approve'))) return json({ error: 'team_only' }, 403);
       const id = String(body.id || '');
       if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'bad_id' }, 400);
       // 1. claim it (only one approval can go through; re-checks the balance; you can't approve your own)
       let co;
       try { co = await db('/rest/v1/rpc/claim_cashout', { method: 'POST', body: JSON.stringify({ p_id: id, p_team: uid }) }); }
-      catch (e) { const m = (String((e as Error).message).match(/not_in_review|not_your_own|payout_account_not_ready|negative_balance/) || [])[0]; if (m) return json({ error: m }, 400); throw e; }
+      catch (e) { const m = (String((e as Error).message).match(/not_in_review|not_your_own|payout_account_not_ready|negative_balance|not_allowed/) || [])[0]; if (m) return json({ error: m }, 400); throw e; }
       const pa = (await db('/rest/v1/payout_accounts?user_id=eq.' + co.user_id + '&select=*'))[0];
       // 2. send the money. Diamonds go back ONLY when Stripe clearly refused (4xx). If we don't know (network / 5xx),
       //    the cash-out stays "sending" for the team to check in Stripe — never paid twice.
@@ -245,7 +254,7 @@ Deno.serve(async (req) => {
 
     if (body.action === 'retry') {
       // TEAM ONLY: a cash-out stuck in "sending" (unknown result) — look it up in Stripe and finish it
-      if (!['team', 'admin'].includes(prof.role)) return json({ error: 'team_only' }, 403);
+      if (!(await allowed('money.approve'))) return json({ error: 'team_only' }, 403);
       const id = String(body.id || ''); if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'bad_id' }, 400);
       const co = (await db('/rest/v1/cash_outs?id=eq.' + id + '&select=*'))[0];
       if (!co || co.status !== 'sending') return json({ error: 'not_sending' }, 400);

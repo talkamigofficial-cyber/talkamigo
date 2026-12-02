@@ -3,7 +3,7 @@ import { rpc } from '../api';
 import { Notice, Page, useLoad, when } from '../ui';
 
 type Row = { id: string; email: string | null; created_at: string; last_sign_in_at: string | null; username: string | null; display_name: string | null;
-  country_code: string | null; plan: string | null; is_teacher: boolean; signup_done: boolean; role: string };
+  country_code: string | null; plan: string | null; is_teacher: boolean; signup_done: boolean; role: string; suspended: boolean };
 const SIZE = 25;
 
 export function Users() {
@@ -14,7 +14,7 @@ export function Users() {
   const { data, error, loading } = useLoad(() => rpc<{ total: number; rows: Row[] }>('admin_users', { p_search: search, p_limit: SIZE, p_offset: page * SIZE }), [search, page]);
   const total = data?.total ?? 0;
   return (
-    <Page title="Users" about="Every account, newest first. Read-only for now.">
+    <Page title="Users" about="Every account, newest first. Open a person to see their details and act on the account.">
       <input type="search" aria-label="Search users" placeholder="Search by email, @username or name" value={typed} onChange={(e) => setTyped(e.target.value)} />
       {error && <Notice>{error}</Notice>}
       <div className="tablewrap" aria-busy={loading}>
@@ -23,11 +23,12 @@ export function Users() {
           <tbody>
             {data?.rows.map((u) => (
               <tr key={u.id}>
-                <td><b>{u.display_name ?? '—'}</b>{u.username && <span className="muted"> @{u.username}</span>}</td>
+                <td><a href={'#/users/' + u.id}><b>{u.display_name ?? (u.email ? 'Open' : '—')}</b>{u.username && <span className="muted"> @{u.username}</span>}</a></td>
                 <td>{u.email ?? '—'}</td>
                 <td>{u.country_code ?? '—'}</td>
                 <td>{u.plan ?? '—'}</td>
                 <td>
+                  {u.suspended && <span className="pill">Suspended</span>}
                   {!u.signup_done && <span className="pill grey">Sign-up not finished</span>}
                   {u.is_teacher && <span className="pill">Teacher</span>}
                   {u.role !== 'user' && <span className="pill dark">Team</span>}
