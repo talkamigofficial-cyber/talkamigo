@@ -1,0 +1,24 @@
+---
+import Base from '../../layouts/Base.astro';
+import H from '../../components/H.astro';
+import Waitlist from '../../components/Waitlist.astro';
+import { dict, langOf, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const lang = langOf(Astro.params.lang), t = dict(lang), l = t.languages;
+---
+<Base lang={lang} page="languages" title={t.nav.languages} desc={l.p}>
+  <div class="wrap">
+    <div class="phead"><span class="eyebrow">{l.eyebrow}</span><h1 data-cms="title"><H h={l.h} /></h1><p class="lede" data-cms="lede">{l.p}</p></div>
+    <section class="band tight stack" style="padding-top:0">
+      <h2>{l.learnH}</h2><p class="lede">{l.learnP}</p>
+      <div class="tiles" style="margin-top:14px">{l.levels.map(([a, b]) => <div class="tile"><span class="tag">{a}</span><h3>{b}</h3></div>)}</div>
+    </section>
+    <section class="band tight stack" style="padding-top:0">
+      <h2>{l.appH}</h2><p class="lede">{l.appP}</p>
+      <div class="pills">{l.app.map((n) => <span translate="no">{n}</span>)}</div>
+    </section>
+    <section class="band tight stack" style="padding-top:0"><h3>{l.siteH}</h3><p class="lede" style="font-size:17px">{l.siteP}</p></section>
+    <div class="cms" data-cms="extra"></div>
+  </div>
+  <Waitlist t={t} />
+</Base>

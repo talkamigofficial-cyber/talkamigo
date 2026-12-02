@@ -1,0 +1,24 @@
+---
+import Base from '../../layouts/Base.astro';
+import H from '../../components/H.astro';
+import { dict, langOf, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const lang = langOf(Astro.params.lang), t = dict(lang), c = t.contact;
+---
+<Base lang={lang} page="contact" title={t.nav.contact} desc={c.p}>
+  <div class="wrap">
+    <div class="phead"><span class="eyebrow">{c.eyebrow}</span><h1 data-cms="title"><H h={c.h} /></h1><p class="lede" data-cms="lede">{c.p}</p></div>
+    <form class="form" id="contact" novalidate data-ok={c.ok} data-bad={c.bad} data-busy={c.busy} data-fail={c.fail} data-sending={c.sending}>
+      <label>{c.name}<input name="name" autocomplete="name" maxlength="80" required /></label>
+      <label>{c.email}<input name="email" type="email" inputmode="email" autocomplete="email" maxlength="200" required /></label>
+      <label>{c.topic}<select name="topic">{c.topics.map((x) => <option>{x}</option>)}</select></label>
+      <label>{c.message}<textarea name="message" maxlength="4000" required></textarea></label>
+      <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off" /></label></div>
+      <button class="btn" type="submit" style="justify-self:start">{c.send}</button>
+      <p class="msg" id="cMsg" role="status" aria-live="polite"></p>
+    </form>
+    <p class="lede" data-cms="email" hidden style="font-size:17px;padding-top:8px">{c.or} <a class="link" href="#"></a></p>
+    <div class="band tight" style="padding-bottom:0"></div>
+    <div class="cms" data-cms="extra"></div>
+  </div>
+</Base>

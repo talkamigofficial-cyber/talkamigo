@@ -1,0 +1,16 @@
+---
+import Base from '../../layouts/Base.astro';
+import { dict, langOf, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const lang = langOf(Astro.params.lang), t = dict(lang), u = t.unsub;
+---
+<Base lang={lang} page="unsubscribe" cms="" title={u.h}>
+  <div class="wrap">
+    <div class="phead stack" id="unsub" data-done={u.done} data-missing={u.missing} data-fail={u.fail}>
+      <h1 style="font-size:clamp(34px,6vw,56px)">{u.h}</h1><p class="lede">{u.p}</p>
+      <button class="btn" type="button" style="justify-self:start">{u.button}</button>
+      <p class="msg" id="unsubMsg" role="status" aria-live="polite"></p>
+    </div>
+    <div class="band"></div>
+  </div>
+</Base>

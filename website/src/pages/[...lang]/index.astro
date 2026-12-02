@@ -1,0 +1,107 @@
+---
+import Base from '../../layouts/Base.astro';
+import H from '../../components/H.astro';
+import Phone from '../../components/Phone.astro';
+import Waitlist from '../../components/Waitlist.astro';
+import { dict, href, langOf, langPaths } from '../../i18n';
+import { getPlans } from '../../data/plans';
+export const getStaticPaths = langPaths;
+const lang = langOf(Astro.params.lang), t = dict(lang);
+const plans = await getPlans();
+const icons = ['M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.800-1.200-8-4.500-8-9V6z', 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M5.600 5.600l12.800 12.800', 'M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21zM12 7a2.500 2.500 0 1 0 0 5a2.500 2.500 0 0 0 0-5'];
+const people = ['woman-phone', 'man-headphones', 'woman-brick', 'man-portrait', 'man-street', 'man-forest'];
+const first = t.learnLangs.filter(([c]) => c !== lang).slice(0, 4);
+---
+<Base lang={lang} page="" cms="home">
+  <section class="hero">
+    <img class="ghost-logo" src="/img/icon-560.webp" alt="" width="560" height="560" />
+    <div class="wrap">
+      <div>
+        <span class="plate" translate="no">Talk<b>Amigo</b></span>
+        <h1 translate="no">{t.hero.h1}</h1>
+        <p data-cms="lede">{t.hero.p}</p>
+        <div class="pick">
+          <span id="picklabel">{t.hero.learning}</span>
+          <div class="chips" role="group" aria-labelledby="picklabel" id="chips">
+            {first.map(([c, n, a, b], i) => <button type="button" class="chip" data-code={c} data-a={a} data-b={b} aria-pressed={i === 0 ? 'true' : 'false'}>{n}</button>)}
+          </div>
+        </div>
+        <a class="soon" href="#waitlist">{t.nav.join}</a>
+        <div class="trust strong"><span>{t.hero.soon}</span></div>
+        <div class="trust">{t.hero.trust.map((x) => <span>{x}</span>)}</div>
+      </div>
+      <div class="faces" aria-hidden="true">
+        <img class="face f1" src="/photos/woman-phone.webp" alt="" width="200" height="200" style="object-position:46% 0%" />
+        <img class="face f2" src="/photos/man-headphones.webp" alt="" width="200" height="200" style="object-position:17% 14%" />
+        <img class="face f3" src="/photos/woman-brick.webp" alt="" width="200" height="200" style="object-position:49% 100%" />
+        <div class="bub b1" id="bub1">{first[0][2]}</div>
+        <div class="bub b2">{lang === 'en' ? 'Hello!' : lang === 'fr' ? 'Bonjour !' : '¡Hola!'}</div>
+        <div class="bub b3" id="bub3">{first[0][3]}</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="pin">
+        <div class="pin-phone">
+          <Phone lang={lang} screens={t.pin.steps} />
+          <small>{t.pin.note}<br />{t.pin.note2}</small>
+        </div>
+        <div class="steps">
+          {t.pin.steps.map((s, i) => (
+            <div class:list={['step', { on: i === 0 }]} data-step={i}><span class="eyebrow">{s.eyebrow}</span><h2><H h={s.h} /></h2><p class="lede">{s.p}</p></div>
+          ))}
+          <a class="link" href={href(lang, 'features')} style="padding-bottom:40px">{t.nav.features}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band grey">
+    <div class="wrap center stack">
+      <span class="eyebrow rise">{t.people.eyebrow}</span>
+      <h2 class="rise"><H h={t.people.h} /></h2>
+      <p class="lede rise">{t.people.p}</p>
+      <div class="people rise" aria-hidden="true">{people.map((p) => <img src={`/photos/${p}.webp`} alt="" loading="lazy" decoding="async" width="300" height="375" />)}</div>
+      <p class="small">{t.people.note}</p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap center stack">
+      <span class="eyebrow rise">{t.gifts.eyebrow}</span>
+      <h2 class="rise"><H h={t.gifts.h} /></h2>
+      <p class="lede rise">{t.gifts.p}</p>
+      <div class="two rise">
+        <div class="money"><span class="n">{t.gifts.coins}</span><p>{t.gifts.coinsP}</p></div>
+        <div class="money"><span class="n">{t.gifts.diamonds}</span><p>{t.gifts.diamondsP}</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band grey">
+    <div class="wrap center stack">
+      <span class="eyebrow rise">{t.safetyHome.eyebrow}</span>
+      <h2 class="rise"><H h={t.safetyHome.h} /></h2>
+      <div class="tiles rise">
+        {t.safetyHome.tiles.map(([h, p], i) => <div class="tile"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d={icons[i]} /></svg></span><h3>{h}</h3><p>{p}</p></div>)}
+      </div>
+      <a class="link rise" href={href(lang, 'safety')}>{t.safetyHome.link}</a>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap center stack">
+      <span class="eyebrow rise">{t.plansHome.eyebrow}</span>
+      <h2 class="rise"><H h={t.plansHome.h} /></h2>
+      <div class="tiles rise" data-cms="plans" data-brief data-tr={JSON.stringify({ names: t.plans.names, taglines: t.plans.taglines })}>
+        {plans.map((p) => <div class="tile"><h3>{t.plans.names[p.key] ?? p.name}</h3>{p.tagline && <span class="tag">{t.plans.taglines[p.tagline] ?? p.tagline}</span>}</div>)}
+      </div>
+      <a class="link rise" href={href(lang, 'plans')}>{t.plansHome.link}</a>
+    </div>
+  </section>
+
+  <div class="wrap cms" data-cms="extra"></div>
+  <Waitlist t={t} />
+</Base>

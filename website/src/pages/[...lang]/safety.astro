@@ -1,0 +1,17 @@
+---
+import Base from '../../layouts/Base.astro';
+import H from '../../components/H.astro';
+import { dict, href, langOf, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const lang = langOf(Astro.params.lang), t = dict(lang), s = t.safety;
+---
+<Base lang={lang} page="safety" title={t.nav.safety} desc={s.p}>
+  <div class="wrap">
+    <div class="phead"><span class="eyebrow">{s.eyebrow}</span><h1 data-cms="title"><H h={s.h} /></h1><p class="lede" data-cms="lede">{s.p}</p></div>
+    <div class="tiles" style="margin-top:0">{s.tiles.map(([h, p]) => <div class="tile rise"><h3>{h}</h3><p>{p}</p></div>)}</div>
+    <section class="band tight" style="padding-bottom:0"><h2>{s.howH}</h2><ol class="steps3">{s.how.map(([h, p]) => <li><h3>{h}</h3><p>{p}</p></li>)}</ol></section>
+    <section class="band tight stack"><p class="lede">{s.honest}</p><p><span class="note">{s.danger}</span></p>
+      <a class="link" href={href(lang, 'legal/guidelines')}>{t.legal.docs.guidelines}</a><a class="link" href={href(lang, 'contact')}>{t.nav.contact}</a></section>
+    <div class="cms" data-cms="extra"></div>
+  </div>
+</Base>

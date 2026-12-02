@@ -1,0 +1,18 @@
+---
+import Base from '../../layouts/Base.astro';
+import H from '../../components/H.astro';
+import { dict, href, langOf, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const lang = langOf(Astro.params.lang), t = dict(lang), h = t.help;
+---
+<Base lang={lang} page="help" cms="faq" title={t.nav.help}>
+  <div class="wrap">
+    <div class="phead"><span class="eyebrow">{h.eyebrow}</span><h1 data-cms="title"><H h={h.h} /></h1>
+      <div class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.500 4.500"/></svg><input id="q" type="search" placeholder={h.search} aria-label={h.search} /></div>
+    </div>
+    <div class="faq" id="faq" data-cms="faq" style="margin:0">{h.faq.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</div>
+    <p id="nores" hidden class="lede" style="padding:24px 0;font-size:17px" role="status">{h.none}</p>
+    <div class="cms" data-cms="extra" style="padding-top:48px"></div>
+    <section class="band tight stack"><h2 style="font-size:32px">{h.stuckH}</h2><p class="lede">{h.stuckP}</p><a class="btn" href={href(lang, 'contact')} style="justify-self:start">{h.contact}</a></section>
+  </div>
+</Base>

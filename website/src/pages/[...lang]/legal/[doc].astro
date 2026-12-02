@@ -1,0 +1,18 @@
+---
+// Legal texts. The wording is written and published by the team in Admin → Website (type "Legal text", address = terms / privacy / guidelines / cookies).
+// Until a text is published there, the page says it is being prepared; the privacy and cookies pages already say what this website itself stores.
+import Base from '../../../layouts/Base.astro';
+import { LOCALES, dict, href, langOf } from '../../../i18n';
+export const getStaticPaths = () => LOCALES.flatMap((l) => ['terms', 'privacy', 'guidelines', 'cookies'].map((doc) => ({ params: { lang: l === 'en' ? undefined : l, doc } })));
+const lang = langOf(Astro.params.lang), t = dict(lang), doc = Astro.params.doc as string, g = t.legal;
+---
+<Base lang={lang} page={'legal/' + doc} cms={doc} kind="legal" title={g.docs[doc]}>
+  <div class="wrap">
+    <div class="phead"><span class="note" data-cms="draft">{g.draft}</span><h1 style="font-size:clamp(36px,7vw,64px);margin-top:18px">{g.docs[doc]}</h1></div>
+    <div class="prose" data-cms="body" style="padding-bottom:clamp(48px,8vw,96px)">
+      {doc === 'privacy' ? g.privacyNow.map(([h, p]) => <div class="stack" style="gap:8px"><h3>{h}</h3><p>{p}</p></div>) : doc === 'cookies' ? <p>{g.cookiesNow}</p> : <p>{g.pending}</p>}
+      {doc === 'privacy' && <p>{g.pending}</p>}
+      <a class="link" href={href(lang, 'contact')}>{t.nav.contact}</a>
+    </div>
+  </div>
+</Base>

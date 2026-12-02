@@ -1,0 +1,8 @@
+---
+import Base from '../layouts/Base.astro';
+import { dict, href } from '../i18n';
+const t = dict('en');
+---
+<Base lang="en" page="404" cms="" title={t.notFound.h}>
+  <div class="wrap"><div class="phead stack"><h1>{t.notFound.h}</h1><p class="lede">{t.notFound.p}</p><a class="btn" href={href('en')} style="justify-self:start">{t.notFound.home}</a></div><div class="band"></div></div>
+</Base>

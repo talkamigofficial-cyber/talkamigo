@@ -1,0 +1,38 @@
+---
+import type { Dict } from '../i18n';
+import { href } from '../i18n';
+import { countries } from '../data/countries';
+const { t } = Astro.props as { t: Dict };
+const w = t.wait;
+---
+<section class="band" id="waitlist" style="padding-top:0">
+  <div class="wrap">
+    <div class="close rise">
+      <span class="plate" translate="no">Talk<b>Amigo</b></span>
+      <h2>{w.h}</h2>
+      <p>{w.p}</p>
+      <form class="wl" id="wl" novalidate data-ok={w.ok} data-bad-email={w.badEmail} data-need-consent={w.needConsent} data-busy={w.busy} data-fail={w.fail} data-sending={w.sending}>
+        <label class="sr" for="wlEmail">{w.email}</label>
+        <input id="wlEmail" name="email" type="email" inputmode="email" autocomplete="email" placeholder={w.email} required maxlength="200" />
+        <div class="chips" role="group" aria-label={w.phone} style="justify-content:center">
+          <button type="button" class="chip" data-platform="ios" aria-pressed="true">{w.ios}</button>
+          <button type="button" class="chip" data-platform="android" aria-pressed="false">{w.android}</button>
+          <button type="button" class="chip" data-platform="both" aria-pressed="false">{w.both}</button>
+        </div>
+        <div class="rowsel">
+          <label class="f">{w.learning}
+            <select id="wlLearning" name="learning"><option value="">{w.choose}</option>{t.learnLangs.map(([c, n]) => <option value={c}>{n}</option>)}</select>
+          </label>
+          <label class="f">{w.country}
+            <select name="country" autocomplete="country"><option value="">{w.choose}</option>{countries(t.lang).map(([c, n]) => <option value={c}>{n}</option>)}</select>
+          </label>
+        </div>
+        <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off" /></label></div>
+        <label class="agree"><input type="checkbox" name="consent" /> <span>{w.consent}</span></label>
+        <button class="soon" type="submit">{w.button}</button>
+        <p class="msg" id="wlMsg" role="status" aria-live="polite"></p>
+        <a href={href(t.lang, 'legal/privacy')}>{w.privacy}</a>
+      </form>
+    </div>
+  </div>
+</section>

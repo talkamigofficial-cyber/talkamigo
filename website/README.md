@@ -1,0 +1,40 @@
+# TalkAmigo public website
+
+The site people find on Google: what the app is, features, languages, safety, memberships, questions, contact and the waiting list.
+A separate project in this folder (Astro, static pages). It reads the **same Supabase backend** as the app and the admin website.
+
+```bash
+cd website
+npm install
+npm run dev        # http://localhost:4321
+npm run build      # production files in dist/
+npm run check      # browser test of the built site (serve dist on :4321 first, e.g. python3 -m http.server 4321 -d dist)
+```
+
+## Status: private preview
+- Every page carries `noindex`, `robots.txt` blocks everything and the footer says "Preview". This switches off only when the
+  site is built with `PUBLIC_SITE_LIVE=true` (and `PUBLIC_SITE_URL=https://the-real-domain`), after the founder approves.
+- Not deployed anywhere yet.
+
+## How it is put together
+| Where | What |
+|---|---|
+| `src/i18n/en.ts`, `fr.ts`, `es.ts` | All text. One file per language; `index.ts` lists the published languages. Add a language only after a native speaker checked it. |
+| `src/pages/[...lang]/` | One file per page; each is built for every language (`/`, `/fr/`, `/es/`). |
+| `src/layouts/Base.astro` | Head (SEO, language links), top bar, menu, footer, page-to-page transitions. |
+| `src/styles/site.css` | The design: the app's colours, light and dark, motion (off with Reduce Motion). |
+| `src/scripts/site.ts` | Menu, scroll effects, waiting-list and contact forms, and reading what the team published in the admin website. |
+| `public/screens/<lang>/` | Real app screens captured from the prototype in each language (example content). |
+| `public/photos/` | CC0 stock photos (see `public/photos/CREDITS.md`). The people are models, and the site says so. |
+
+## What the admin website controls (no code change, no redeploy)
+- **Site settings:** maintenance mode + message, contact email.
+- **Banner** (type "Banner"): a strip at the top of every page.
+- **Legal texts** (type "Legal text", address `terms`, `privacy`, `guidelines`, `cookies`): replace the built-in placeholder.
+- **Questions:** a page with address `faq` and a "Questions and answers" block replaces the built-in list.
+- **Pages** with address `home`, `features`, `languages`, `community`, `plans`, `safety`, `teachers`, `about`, `contact`:
+  a "Big heading" block changes the heading and intro; other blocks are added to the page.
+- **Memberships:** names, taglines and benefits come from the shared `plans` list (Admin → Plans, gifts & coins). Prices are never shown.
+- **Waiting list** and **Enquiries** arrive in Admin → Website.
+
+Text from the backend is always inserted as plain text. The site ships no secret key: only the public URL and publishable key.

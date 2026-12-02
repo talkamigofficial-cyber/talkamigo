@@ -258,3 +258,13 @@ Date · decision · why. Newest at the bottom.
 - Redesign applied through one shared design system and the page frame, not page by page, so nothing working was rebuilt. Charts are our own small SVG components (no chart library: fewer outside scripts on a security-sensitive site) and show backend numbers only.
 - Admin look: light / dark / match this computer, chosen in the top bar (a display preference kept in the browser).
 - Order of work stays: missing functions first, visual polish in passes.
+
+## 3 Dec 2026 — Public website, first build
+- The public website lives in `website/` in this repo, built on top of the admin branch so it uses the admin's website content system instead of a second one.
+- Astro static site (not Next.js as first suggested): the pages are plain HTML with very little script, which is faster and has less to attack; anything the team changes in admin is read by the visitor's browser, so no redeploy is needed.
+- Founder's choices: "Coming soon to iPhone and Android" with a waiting list, no store badges, no prices on the site ("prices are shown in the app"), English + French + Spanish first, legal pages as marked drafts.
+- Phone pictures are real app screens captured from the prototype in each language; people photos are CC0 stock and labelled as models.
+- Waiting list: email + optional phone type, language, country; consent tick required; the answer never reveals whether an email was already there; leaving deletes the entry. No confirmation email yet (needs an email service: founder decision).
+- The contact email is not written in the code: it comes from Admin → Website → Site settings.
+- The site stays a private preview (noindex, not deployed) until the founder approves publication. No domain bought.
+

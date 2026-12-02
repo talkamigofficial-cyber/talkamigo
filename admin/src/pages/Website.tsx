@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { can, explain, rpc, supabase, type Me } from '../api';
 import { SUPABASE_URL } from '../config';
 import { Confirm, Notice, Page, useLoad, when } from '../ui';
+import { Waitlist } from './Waitlist';
 
 type Item = { id: string; kind: string; slug: string; locale: string; title: string | null; version: number; published_at: string | null; publish_at: string | null; updated_at: string; changed: boolean; live: boolean; updated_by: string | null };
 type Settings = { maintenance?: boolean; maintenance_message?: string; brand?: { color?: string; tagline?: string }; nav?: Link[]; footer?: Link[]; locales?: string[]; contact_email?: string };
@@ -26,7 +27,7 @@ const BLOCKS: Record<string, { label: string; fields: [key: string, label: strin
   faq: { label: 'Questions and answers', fields: [['title', 'Heading', 'text'], ['items', 'One per line:  Question | Answer', 'lines']] },
   cta: { label: 'Call to action', fields: [['title', 'Heading', 'text'], ['button', 'Button label', 'text'], ['url', 'Button link', 'url']] },
 };
-const TABS = [['content', 'Content'], ['settings', 'Site settings'], ['media', 'Pictures'], ['enquiries', 'Enquiries']] as const;
+const TABS = [['content', 'Content'], ['settings', 'Site settings'], ['media', 'Pictures'], ['enquiries', 'Enquiries'], ['waitlist', 'Waiting list']] as const;
 
 export function Website({ me }: { me: Me }) {
   const [tab, setTab] = useState<string>('content');
@@ -38,7 +39,7 @@ export function Website({ me }: { me: Me }) {
     <Page title="Website" about="Everything visitors read on the public website. Nothing goes live until someone with the publish permission presses Publish."
       actions={tab === 'content' && (can(me, 'website.edit') || can(me, 'website.translate')) ? <button className="btn primary" onClick={() => setOpen('new')}>New page or post</button> : undefined}>
       <div className="tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={'btn small' + (tab === k ? ' primary' : '')} onClick={() => setTab(k)}>{l}{k === 'enquiries' && n > 0 ? ` (${n})` : ''}</button>)}</div>
-      <Notice kind="info">The public website itself (talkamigo.com) is not built yet. Content saved here is stored, versioned and served by the backend, ready for the website to show.</Notice>
+      <Notice kind="info">The public website (the <code>website/</code> folder) reads what is published here: banners, legal texts, the page called “faq”, extra blocks on pages named home, features, languages, community, plans, safety, teachers, about, contact, plus Site settings (maintenance mode, contact email). It is still a private preview.</Notice>
       {list.error && <Notice>{list.error}</Notice>}
       {list.data?.settings.maintenance && <Notice>Maintenance mode is ON: visitors would see the maintenance message instead of the website.</Notice>}
       {tab === 'content' && (
@@ -55,6 +56,7 @@ export function Website({ me }: { me: Me }) {
       {tab === 'settings' && list.data && <SiteSettings me={me} start={list.data.settings} onSaved={() => list.reload()} />}
       {tab === 'media' && <Media me={me} />}
       {tab === 'enquiries' && <Enquiries me={me} onChange={() => list.reload()} />}
+      {tab === 'waitlist' && <Waitlist me={me} />}
     </Page>
   );
 }

@@ -1,0 +1,9 @@
+---
+// A phone frame showing real app screens (captured from the app in each language, with example content).
+const { lang, screens, one = false } = Astro.props as { lang: string; screens: { k: string; alt: string }[]; one?: boolean };
+---
+<div class:list={['phone', { one }]}>
+  {screens.map((s, i) => (
+    <div class:list={['scr', { on: i === 0 }]}><img src={`/screens/${lang}/${s.k}.webp`} alt={s.alt} width="600" height="1298" loading={i === 0 && !one ? 'eager' : 'lazy'} decoding="async" /></div>
+  ))}
+</div>

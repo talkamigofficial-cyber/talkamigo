@@ -1,0 +1,5 @@
+---
+// A heading whose second part is shown in brand red.
+const { h } = Astro.props as { h: string[] };
+---
+{h[0]}<span class="red">{h[1]}</span>

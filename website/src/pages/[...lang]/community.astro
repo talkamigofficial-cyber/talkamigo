@@ -1,0 +1,17 @@
+---
+import Base from '../../layouts/Base.astro';
+import H from '../../components/H.astro';
+import Waitlist from '../../components/Waitlist.astro';
+import { dict, href, langOf, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const lang = langOf(Astro.params.lang), t = dict(lang), c = t.community;
+---
+<Base lang={lang} page="community" title={t.nav.community} desc={c.p}>
+  <div class="wrap">
+    <div class="phead"><span class="eyebrow">{c.eyebrow}</span><h1 data-cms="title"><H h={c.h} /></h1><p class="lede" data-cms="lede">{c.p}</p></div>
+    <div class="tiles" style="margin-top:0">{c.values.map(([h, p]) => <div class="tile rise"><h3>{h}</h3><p>{p}</p></div>)}</div>
+    <section class="band tight stack"><h2>{c.rulesH}</h2><p class="lede">{c.rulesP}</p><a class="link" href={href(lang, 'legal/guidelines')}>{c.rulesLink}</a></section>
+    <div class="cms" data-cms="extra"></div>
+  </div>
+  <Waitlist t={t} />
+</Base>

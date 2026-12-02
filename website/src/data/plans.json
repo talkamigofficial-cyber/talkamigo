@@ -1,0 +1,5 @@
+[
+  { "key": "standard", "name": "Standard", "tagline": "Free", "benefits": ["3 hours of rooms a day", "6 people on stage", "Profile views: number only"] },
+  { "key": "plus", "name": "Plus", "tagline": "More ways to practise", "benefits": ["Rooms with no time limit", "10 people on stage", "See who viewed your profile", "Browse profiles privately", "Live subtitles", "Chat backup", "No promo screens", "A free first boost"] },
+  { "key": "infinity", "name": "Infinity", "tagline": "Everything, for life", "benefits": ["Everything in Plus", "720p live video", "One-time purchase, not a subscription"] }
+]

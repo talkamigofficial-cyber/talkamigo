@@ -1,0 +1,25 @@
+---
+import Base from '../../layouts/Base.astro';
+import H from '../../components/H.astro';
+import Waitlist from '../../components/Waitlist.astro';
+import { dict, langOf, langPaths } from '../../i18n';
+import { getPlans } from '../../data/plans';
+export const getStaticPaths = langPaths;
+const lang = langOf(Astro.params.lang), t = dict(lang), p = t.plans;
+const plans = await getPlans();
+---
+<Base lang={lang} page="plans" title={t.nav.plans} desc={p.p}>
+  <div class="wrap">
+    <div class="phead"><span class="eyebrow">{p.eyebrow}</span><h1 data-cms="title"><H h={p.h} /></h1><p class="lede" data-cms="lede">{p.p}</p></div>
+    <div class="tiles" style="margin-top:0" data-cms="plans" data-tr={JSON.stringify({ names: p.names, taglines: p.taglines, benefits: p.benefits })}>
+      {plans.map((x) => (
+        <div class:list={['tile', { best: x.key === 'plus' }]}><h3>{p.names[x.key] ?? x.name}</h3>{x.tagline && <span class="tag">{p.taglines[x.tagline] ?? x.tagline}</span>}
+          <ul>{x.benefits.map((b) => <li>{p.benefits[b] ?? b}</li>)}</ul></div>
+      ))}
+    </div>
+    <p class="small" style="margin-top:18px">{p.note}</p>
+    <div class="faq" style="margin-bottom:64px">{p.faq.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</div>
+    <div class="cms" data-cms="extra"></div>
+  </div>
+  <Waitlist t={t} />
+</Base>

@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+import H from '../../components/H.astro';
+import Phone from '../../components/Phone.astro';
+import Waitlist from '../../components/Waitlist.astro';
+import { dict, langOf, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const lang = langOf(Astro.params.lang), t = dict(lang), x = t.teachers;
+---
+<Base lang={lang} page="teachers" title={t.nav.teachers} desc={x.p}>
+  <div class="wrap">
+    <section class="feat" style="padding-bottom:24px">
+      <div class="txt"><span class="eyebrow">{x.eyebrow}</span><h1 data-cms="title" style="font-size:clamp(40px,7vw,72px)"><H h={x.h} /></h1><p class="lede" data-cms="lede">{x.p}</p><p><span class="note">{x.note}</span></p></div>
+      <div class="shot" style="order:0"><Phone lang={lang} screens={[t.pin.steps[4]]} one /></div>
+    </section>
+    <ol class="steps3">{x.steps.map(([h, p]) => <li><h3>{h}</h3><p>{p}</p></li>)}</ol>
+    <section class="band tight"><h2>{x.getH}</h2><div class="tiles">{x.get.map(([h, p]) => <div class="tile rise"><h3>{h}</h3><p>{p}</p></div>)}</div></section>
+    <div class="cms" data-cms="extra"></div>
+  </div>
+  <Waitlist t={t} />
+</Base>

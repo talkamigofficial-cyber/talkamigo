@@ -1,0 +1,77 @@
+---
+// Shared frame of every page: head (SEO, languages), top bar, menu, footer, page-to-page transitions.
+import { ClientRouter } from 'astro:transitions';
+import '../styles/site.css';
+import { LIVE } from '../config';
+import { LOCALES, dict, href } from '../i18n';
+const { lang, page = '', title, desc, kind = 'page', cms = page } = Astro.props as { lang: string; page?: string; title?: string; desc?: string; kind?: string; cms?: string };
+const t = dict(lang);
+const full = title ? `${title} · TalkAmigo` : t.meta.title;
+const description = desc ?? t.meta.desc;
+const nav: [string, string][] = [['features', t.nav.features], ['languages', t.nav.languages], ['community', t.nav.community], ['plans', t.nav.plans], ['safety', t.nav.safety], ['help', t.nav.help]];
+const more: [string, string][] = [['teachers', t.nav.teachers], ['about', t.nav.about], ['contact', t.nav.contact]];
+const url = (l: string) => new URL(href(l, page), Astro.site).href;
+const join = page === '' ? '#waitlist' : href(lang) + '#waitlist';
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>{full}</title>
+  <meta name="description" content={description} />
+  {!LIVE && <meta name="robots" content="noindex, nofollow" />}
+  <link rel="canonical" href={url(lang)} />
+  {LOCALES.map((l) => <link rel="alternate" hreflang={l} href={url(l)} />)}
+  <link rel="alternate" hreflang="x-default" href={url('en')} />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/img/icon-192.png" />
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0B0B0E" media="(prefers-color-scheme: dark)" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="TalkAmigo" />
+  <meta property="og:title" content={full} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={url(lang)} />
+  <meta property="og:image" content={new URL('/img/icon-560.webp', Astro.site).href} />
+  <meta name="twitter:card" content="summary" />
+  <ClientRouter />
+</head>
+<body data-page={cms} data-kind={kind}>
+  <a class="skip" href="#main">{t.nav.skip}</a>
+  <header class="bar">
+    <div class="wrap">
+      <a class="mark" href={href(lang)} translate="no" aria-label="TalkAmigo"><img src="/img/icon-192.png" alt="" width="28" height="28" /><span>Talk<b>Amigo</b></span></a>
+      <nav class="nav" aria-label={t.nav.main}>
+        {nav.map(([p, label]) => <a href={href(lang, p)} aria-current={page === p ? 'page' : undefined}>{label}</a>)}
+      </nav>
+      <a class="btn navjoin" href={join}>{t.nav.join}</a>
+      <label class="langsel"><span class="sr">{t.nav.siteLang}</span>
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>
+        <select id="langsel">{LOCALES.map((l) => <option value={href(l, page)} selected={l === lang}>{dict(l).name}</option>)}</select>
+      </label>
+      <button class="menubtn" id="menubtn" aria-label={t.nav.menu} aria-expanded="false" aria-controls="sheet"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
+    </div>
+  </header>
+  <nav class="sheet" id="sheet" aria-label={t.nav.menu} inert>
+    <a href={href(lang)}>{t.nav.home}</a>
+    {[...nav, ...more].map(([p, label]) => <a href={href(lang, p)}>{label}</a>)}
+    <a class="btn" href={join}>{t.nav.join}</a>
+  </nav>
+  <p class="banner" id="banner" hidden></p>
+  <div class="maint" id="maint" hidden data-default={t.maintenance}><img src="/img/icon-192.png" alt="" width="84" height="84" /><h1 translate="no">Talk<span class="red">Amigo</span></h1><p class="lede" id="maintMsg"></p></div>
+  <main id="main"><slot /></main>
+  <footer>
+    <div class="wrap">
+      <div class="fgrid">
+        <div><b translate="no">TalkAmigo</b><a href={href(lang, 'features')}>{t.nav.features}</a><a href={href(lang, 'languages')}>{t.nav.languages}</a><a href={href(lang, 'plans')}>{t.nav.plans}</a><a href={href(lang, 'teachers')}>{t.nav.teachers}</a><a href={href(lang, 'about')}>{t.nav.about}</a></div>
+        <div><b>{t.footer.safety}</b><a href={href(lang, 'safety')}>{t.nav.safety}</a><a href={href(lang, 'community')}>{t.nav.community}</a><a href={href(lang, 'legal/guidelines')}>{t.legal.docs.guidelines}</a></div>
+        <div><b>{t.footer.help}</b><a href={href(lang, 'help')}>{t.nav.help}</a><a href={href(lang, 'contact')}>{t.nav.contact}</a></div>
+        <div><b>{t.footer.legal}</b><a href={href(lang, 'legal/terms')}>{t.legal.docs.terms}</a><a href={href(lang, 'legal/privacy')}>{t.legal.docs.privacy}</a><a href={href(lang, 'legal/cookies')}>{t.legal.docs.cookies}</a></div>
+      </div>
+      <div class="fine"><span>© {new Date().getFullYear()} <span translate="no">TalkAmigo</span>. {t.footer.rights}</span>{!LIVE && <span>{t.footer.preview}</span>}</div>
+    </div>
+  </footer>
+  <script>import '../scripts/site.ts';</script>
+</body>
+</html>
