@@ -29,11 +29,15 @@ try {
   await page.waitForSelector('.tile .num', { timeout: 20000 });
   await page.waitForFunction(() => ![...document.querySelectorAll('.num')].some((n) => n.textContent === '…'));
   t('real sign-in on the live site reaches the overview', /^\d+$/.test(await page.textContent('.num')));
-  t('analyst sees only the overview', (await page.$$eval('nav a', (a) => a.map((x) => x.textContent))).join() === 'Overview');
+  t('analyst sees only the overview and analytics', (await page.$$eval('nav a', (a) => a.map((x) => x.textContent))).join() === 'Overview,Analytics');
+  await page.click('nav >> text=Analytics'); await page.waitForSelector('text=Sign-up, step by step');
+  t('analytics shows the sign-up steps', (await page.textContent('main')).includes('Finished sign-up'));
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/analytics.png', fullPage: true });
+  await page.click('nav >> text=Overview');
   const refused = await page.evaluate(async () => {
     const tok = JSON.parse(Object.values(sessionStorage)[0]).access_token, key = 'sb_publishable_qnkm3AGjW5M2vxCtVjWoyw_RpPPHtER';
     const call = (fn) => fetch('https://geocnrdnmcvadmbfnuyn.supabase.co/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: key, authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: '{}' }).then((r) => r.status);
-    return [await call('admin_users'), await call('admin_staff_list'), await call('admin_audit'), await call('need_perm')];
+    return [await call('admin_users'), await call('admin_staff_list'), await call('admin_audit'), await call('need_perm'), await call('admin_money_overview'), await call('admin_reports'), await call('admin_site_list'), await call('uid_has_perm'), await call('site_publish_due')];
   });
   t('real server refuses what the role may not do', refused.every((s) => s >= 400), refused);
   await page.click('text=Sign out'); await page.waitForSelector('text=Team sign-in');
