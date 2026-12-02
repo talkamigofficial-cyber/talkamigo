@@ -16,6 +16,7 @@ The app and the admin website grow together. **Before** a feature is built, it g
 ## Foundation (built 2 Dec 2026)
 - `admin_audit_log`: who (person or server), what, which record, before → after, when. Written **only** by database triggers, so no app or function can skip it; nobody (not even the team) can edit or delete history. Team can read it.
 - Already logged automatically: every `app_config` change · staff role, teacher status and plan changes on profiles · every cash-out and teacher payout created or changing status.
+- Sign-in security (2 Dec 2026): every login (IP, device, level) and every security-method change (`auth.login`, `auth.factor.*`) is logged; authenticator codes are off project-wide until the admin website needs them for staff. Admin page needed ❌: per-user login history, "log out all devices", remove sign-in methods (all audited).
 - `is_team()`: one server check for "is this person staff" used by policies and functions.
 
 ## Register of what exists today
