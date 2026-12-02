@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "TalkAmigo Website",
+    "slug": "talkamigo-website",
+    "owner": "talkamigo2030",
+    "version": "0.1.0",
+    "extra": {
+      "eas": {
+        "projectId": "ed88ca4c-68bd-4250-8759-69aa7feb7c97"
+      }
+    }
+  }
+}

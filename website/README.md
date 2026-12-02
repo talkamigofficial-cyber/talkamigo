@@ -14,7 +14,8 @@ npm run check      # browser test of the built site (serve dist on :4321 first, 
 ## Status: private preview
 - Every page carries `noindex`, `robots.txt` blocks everything and the footer says "Preview". This switches off only when the
   site is built with `PUBLIC_SITE_LIVE=true` (and `PUBLIC_SITE_URL=https://the-real-domain`), after the founder approves.
-- Not deployed anywhere yet.
+- Preview deployments go to Expo Hosting, project `talkamigo-website` (owner `talkamigo2030`, separate from the admin):
+  `npm run build && npx eas-cli deploy --export-dir dist` gives a hard-to-guess address. Never add `--prod` before the founder approves.
 
 ## How it is put together
 | Where | What |
