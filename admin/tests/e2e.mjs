@@ -52,7 +52,7 @@ async function carry(route, uidOf) {   // the browser's backend calls → the re
     res = asUser(uid, `select ${fn}(${Object.entries(body).map(([k, v]) => `${k} => ${lit(k, v)}`).join(', ')}) as r;`);
     if (Array.isArray(res)) return json(200, res[0].r);
   } else if (url.pathname === '/rest/v1/admin_email_templates') {
-    res = asUser(uid, 'select key,name,about,subject,body,button_label,button_url from admin_email_templates where active order by sort;');
+    res = asUser(uid, 'select key,name,about,subject,body,button_label,button_url,auto from admin_email_templates where active order by sort;');
     if (Array.isArray(res)) return json(200, res);
   } else if (url.pathname === '/rest/v1/admin_emails') {
     res = asUser(uid, `select id,at,subject,body,status,error from admin_emails where to_user = '${(url.searchParams.get('to_user') || '').replace(/[^0-9a-f-]/g, '')}' order by at desc limit 20;`);

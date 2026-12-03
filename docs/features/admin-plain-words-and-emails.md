@@ -18,6 +18,12 @@ Founder: "I don't need to see what you've coded… make it as simple as you can 
 
 - **Writer layout (3 Dec, after the founder's phone recording):** header with a close button, scrolling middle, Send buttons always visible at the bottom. On phones it is a full-screen sheet with Write / Preview tabs. All pop-ups are attached to the page itself so they cover the whole screen (they used to sit inside the scrolling page and appeared half-way down on a phone).
 
+## Emails that go out by themselves (3 Dec, founder: "mails must be sent when I tap one of these buttons")
+- On a member's page, **Suspend account, Lift suspension, Change plan, Make a teacher / Remove teacher status** each send the member the matching email as soon as the action is saved. The confirmation box shows a ticked "Email them about this" line with the subject and the address; unticking it skips the email for that one action.
+- The words are database rows marked `auto` in `admin_email_templates` (`auto_suspended`, `auto_unsuspended`, `auto_plan`, `auto_teacher_on`, `auto_teacher_off`); they don't show in the "What is it about?" list. `{length}`, `{reason}` and `{plan}` are filled in from what was chosen.
+- Only the **suspension reason** is sent to the member (they must be told why, and can appeal by replying). Reasons typed for plan and teacher changes stay inside the team, in the audit log; the label under the box says which is which.
+- The action is saved first. If the email then fails, the page says so and the team can send one by hand. Same server rules and record as every other email.
+
 ## Not done yet
 - The ready-written messages are in English only and can't yet be edited from the admin site (they are database rows, so no app or site update is needed to change them).
 - Emails to many people at once (announcements) are not built on purpose: that needs unsubscribe handling and consent.

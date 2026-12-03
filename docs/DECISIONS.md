@@ -264,4 +264,4 @@ Date · decision · why. Newest at the bottom.
 - Emails to a member are sent by our server through Brevo in the TalkAmigo look, from ready-written messages kept in the database, and every one is recorded. Not through Gmail: a Gmail link can only pre-fill plain text (no design, no record of what was sent).
 - Who may email members: roles with `support.act`, `users.write` or `moderation.act`, with a fresh authenticator code, at most 30 an hour each (`admin_emails_per_hour`). The button link on an email comes from the template, never from the sender.
 - One member at a time only. Mass emails are not built (needs consent and unsubscribe first).
-
+- 3 Dec: suspending, lifting a suspension, changing a plan and changing teacher status email the member automatically (ticked by default, can be unticked per action). Only the suspension reason goes to the member; other reasons stay in the audit log.

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { can, explain, rpc, type Me } from '../api';
 import { Confirm, Notice, Page, num, money, useLoad, when } from '../ui';
-import { EmailBox, SentEmails } from '../email';
+import { EmailBox, SentEmails, actionEmail } from '../email';
 import { Icon } from '../icons';
 import { Change, actionName } from '../words';
 
@@ -18,6 +18,7 @@ type Detail = {
     ledger: { created_at: string; currency: string; amount: number; kind: string; ref: string | null }[] };
 };
 type Ask = { kind: 'suspend' | 'unsuspend' | 'plan' | 'teacher'; value?: string };
+const PLAN_NAMES: Record<string, string> = { standard: 'Standard (free)', plus: 'Plus', infinity: 'Infinity' };
 const PLANS: Record<string, string> = { standard: 'Standard (free)', plus: 'Plus', infinity: 'Infinity' };
 
 export function UserDetail({ me, id }: { me: Me; id: string }) {
@@ -30,7 +31,7 @@ export function UserDetail({ me, id }: { me: Me; id: string }) {
   const maySuspend = can(me, 'users.write') || can(me, 'moderation.act');
   const mayEdit = can(me, 'users.write');
   const mayEmail = can(me, 'support.act') || can(me, 'users.write') || can(me, 'moderation.act');
-  const [writing, setWriting] = useState(false); const [stamp, setStamp] = useState(0);
+  const [writing, setWriting] = useState(false); const [stamp, setStamp] = useState(0); const [tell, setTell] = useState(true);
 
   async function run() {
     if (!ask || !u) return;
@@ -39,9 +40,21 @@ export function UserDetail({ me, id }: { me: Me; id: string }) {
       if (ask.kind === 'suspend') await rpc('admin_user_suspend', { p_id: id, p_reason: reason, p_days: days === 'forever' ? null : Number(days) });
       else if (ask.kind === 'unsuspend') await rpc('admin_user_unsuspend', { p_id: id, p_note: reason });
       else await rpc('admin_user_set', { p_id: id, p_field: ask.kind === 'plan' ? 'plan' : 'is_teacher', p_value: ask.value, p_reason: reason });
-      setNote({ kind: 'ok', text: 'Saved. It is recorded in the audit log.' });
+      // the member is told by email (the action itself is already saved, whatever happens to the email)
+      let mail = '';
+      if (tell && mayEmail && u.email) {
+        try {
+          if (ask.kind === 'suspend') await actionEmail(id, 'auto_suspended', { length: days === 'forever' ? 'until further notice' : days === '1' ? 'for 1 day' : `for ${days} days`, reason: reason.trim() });
+          else if (ask.kind === 'unsuspend') await actionEmail(id, 'auto_unsuspended');
+          else if (ask.kind === 'plan') await actionEmail(id, 'auto_plan', { plan: PLAN_NAMES[ask.value ?? ''] ?? ask.value ?? '' });
+          else await actionEmail(id, ask.value === 'true' ? 'auto_teacher_on' : 'auto_teacher_off');
+          mail = ` An email was sent to ${u.email}.`;
+        } catch (e) { mail = ' But the email could not be sent: ' + explain(e) + ' You can send one with “Send an email”.'; }
+      }
+      setNote({ kind: mail.startsWith(' But') ? 'error' : 'ok', text: 'Saved. It is recorded in the audit log.' + mail });
+      setStamp((n) => n + 1);
     } catch (e) { setNote({ kind: 'error', text: explain(e) }); }
-    setBusy(false); setAsk(null); setReason(''); void reload();
+    setBusy(false); setAsk(null); setReason(''); setTell(true); void reload();
   }
   const back = <a className="btn small" href="#/users">‹ All users</a>;
   if (error) return <Page title="User" actions={back}><Notice>{error}</Notice></Page>;
@@ -49,11 +62,16 @@ export function UserDetail({ me, id }: { me: Me; id: string }) {
   if (!u) return null;
   const p = u.profile;
   const active = u.suspensions.find((s) => s.active);
-  const close = () => { setAsk(null); setReason(''); };
+  const close = () => { setAsk(null); setReason(''); setTell(true); };
+  const SUBJECT: Record<string, string> = { suspend: 'Your TalkAmigo account has been suspended', unsuspend: 'Your TalkAmigo account is active again', plan: 'Your TalkAmigo plan has changed',
+    teacher: ask?.value === 'true' ? 'You’re a TalkAmigo teacher' : 'A change to your TalkAmigo teacher status' };
   const why = (
     <>
-      <label htmlFor="why">Reason (kept in the audit log)</label>
+      <label htmlFor="why">{ask?.kind === 'suspend' ? 'Reason (the member reads this in their email)' : 'Reason (only the team sees this, in the audit log)'}</label>
       <input id="why" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} autoFocus />
+      {mayEmail && (u?.email
+        ? <label className="tellbox"><input type="checkbox" checked={tell} onChange={(e) => setTell(e.target.checked)} /><span><b>Email them about this</b><span className="muted small">“{ask ? SUBJECT[ask.kind] : ''}” goes to {u.email}</span></span></label>
+        : <p className="muted small">This person has no email address, so no email will be sent.</p>)}
     </>
   );
   return (

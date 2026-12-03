@@ -31,9 +31,9 @@ function Preview({ name, subject, message, button }: { name: string; subject: st
 
 export function EmailBox({ to, onClose, onSent }: { to: EmailTo; onClose: () => void; onSent: (text: string) => void }) {
   const { data: list, error } = useLoad(async () => {
-    const { data, error } = await supabase.from('admin_email_templates').select('key,name,about,subject,body,button_label,button_url').eq('active', true).order('sort');
+    const { data, error } = await supabase.from('admin_email_templates').select('key,name,about,subject,body,button_label,button_url,auto').eq('active', true).order('sort');
     if (error) throw error;
-    return data as Template[];
+    return (data as (Template & { auto: boolean })[]).filter((t) => !t.auto);
   }, []);
   const [key, setKey] = useState(''); const [subject, setSubject] = useState(''); const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(''); const [problem, setProblem] = useState(''); const [note, setNote] = useState('');
@@ -98,6 +98,17 @@ export function EmailBox({ to, onClose, onSent }: { to: EmailTo; onClose: () => 
     </div>,
     document.body,
   );
+}
+
+// The email that goes out by itself when the team acts on an account (suspend, plan, teacher…).
+// The words come from the database; {length}, {reason} and {plan} are filled in from what was chosen.
+export async function actionEmail(user: string, key: string, fill: Record<string, string> = {}) {
+  const { data, error } = await supabase.from('admin_email_templates').select('key,subject,body,auto').eq('active', true).order('sort');
+  if (error) throw error;
+  const t = (data as { key: string; subject: string; body: string }[]).find((x) => x.key === key);
+  if (!t) throw new Error('bad_template');
+  const put = (s: string) => s.replace(/\{(\w+)\}/g, (_, k: string) => (fill[k] ?? '').replace(/\[/g, '(').replace(/\]/g, ')'));
+  return teamEmail({ to_user: user, template: key, subject: put(t.subject), message: put(t.body) });
 }
 
 type Sent = { id: string; at: string; subject: string; body: string; status: string; error: string | null };

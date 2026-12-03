@@ -184,3 +184,4 @@ table.mini { min-width: 0; width: auto; font-size: 13px; } table.mini td, table.
   .mailbar { padding-left: 16px; padding-right: 16px; } .mailbar .row { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; } .mailbar .btn { justify-content: center; min-height: 48px; } .mailform select, .mailform input, .mailform textarea { font-size: 16px; }
 }
 @keyframes rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.tellbox { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--fill); border: 1px solid var(--line); cursor: pointer; font-weight: 400; } .tellbox input { width: 20px; height: 20px; min-height: 0; margin: 1px 0 0; accent-color: var(--brand); flex: none; } .tellbox span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }

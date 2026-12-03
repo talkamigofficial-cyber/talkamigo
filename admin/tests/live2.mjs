@@ -12,7 +12,7 @@ const A = 'aaaaaaa3-0000-4000-8000-000000000001', U = 'aaaaaaa3-0000-4000-8000-0
 const code = String(100000 + Math.floor(Math.random() * 899999)), h = createHash('sha224').update(email + code).digest('hex');
 const q = (sql) => JSON.parse(execFileSync('curl', ['-s', '-X', 'POST', '-H', 'Authorization: Bearer proxy-injected', '-H', 'Content-Type: application/json',
   `https://api.supabase.com/v1/projects/${REF}/database/query`, '-d', JSON.stringify({ query: sql })], { encoding: 'utf8' }));
-const clean = () => q(`delete from staff where email='${email}'; delete from currency_transactions where user_id in ${IDS}; delete from cash_outs where user_id in ${IDS}; delete from payout_accounts where user_id in ${IDS};
+const clean = () => q(`delete from staff where email='${email}'; delete from admin_emails where sent_by='${A}' or to_user in ${IDS}; delete from currency_transactions where user_id in ${IDS}; delete from cash_outs where user_id in ${IDS}; delete from payout_accounts where user_id in ${IDS};
   delete from user_suspensions where user_id in ${IDS}; delete from profile_private where id in ${IDS}; delete from profiles where id in ${IDS}; delete from auth.users where id in ${IDS};
   delete from admin_audit_log where actor in ${IDS} or target in ('${A}','${U}','${email}') or target in (select id::text from cash_outs where user_id in ${IDS});`);
 let ok = 0, bad = 0; const t = (n, c, x = '') => { c ? ok++ : bad++; console.log(c ? 'PASS' : 'FAIL', n, c ? '' : x); };
@@ -41,7 +41,7 @@ try {
   const nav = (await page.$$eval('nav a', (a) => a.map((x) => x.textContent))).join();
   t('admin sees Money and Users, not Team', nav.includes('Money') && nav.includes('Users') && !nav.includes('Team'), nav);
 
-  await page.click('nav >> text=Money'); await page.waitForSelector('text=Held by members');
+  await page.click('nav a[href="#/money"]'); await page.waitForSelector('text=Held by members', { timeout: 15000 }).catch(async () => { console.log('MONEY PAGE:', (await page.textContent('main')).slice(0, 500), errors.slice(0, 5)); throw new Error('money page'); });
   t('money overview shows Diamonds held', (await page.textContent('main')).includes('Diamonds held'));
   await page.waitForFunction(() => /Available to pay out|Could not read the Stripe balance/.test(document.querySelector('main').textContent), null, { timeout: 20000 });
   const mainText = await page.textContent('main');
@@ -64,11 +64,19 @@ try {
   t('user page shows profile, age and money', d.includes('@live2_user') && d.includes('34') && d.includes('310') && d.includes('cashout return'), d.slice(0, 300));
   t('birthday is never shown', !d.includes('1992'));
   await page.click('text=Suspend account'); await page.fill('#why', 'Live test of suspending'); await page.click('.dialog button.danger');
-  await page.waitForSelector('text=Lift suspension');
+  await page.waitForSelector('text=Lift suspension'); await page.waitForSelector('text=An email was sent to live2-user@admintest.invalid');
+  const m1 = q(`select subject, body from admin_emails where to_user='${U}' and template='auto_suspended'`);
+  t('suspending emails the member, with the length and the reason', m1.length === 1 && m1[0].body.includes('for 7 days') && m1[0].body.includes('Reason: Live test of suspending') && !/[{}\[\]]/.test(m1[0].body), JSON.stringify(m1));
   t('suspended: sign-in blocked on the server', q(`select banned_until > now() as b from auth.users where id='${U}'`)[0].b === true);
   await shot('user-suspended');
   await page.click('text=Lift suspension'); await page.fill('#why', 'Live test finished'); await page.click('.dialog button.primary');
-  await page.waitForSelector('text=Suspend account');
+  await page.waitForSelector('text=Suspend account'); await page.waitForSelector('text=An email was sent');
+  t('lifting the suspension emails the member', q(`select count(*) as n from admin_emails where to_user='${U}' and template='auto_unsuspended'`)[0].n === 1);
+  await page.click('text=Make a teacher'); await page.fill('#why', 'Live test of teacher'); await page.uncheck('.tellbox input'); await page.click('.dialog button.primary');
+  await page.waitForSelector('text=Remove teacher status');
+  t('unticking the box sends no email', q(`select count(*) as n from admin_emails where to_user='${U}' and template like 'auto_teacher%'`)[0].n === 0);
+  await page.click('text=Remove teacher status'); await page.fill('#why', 'Live test of teacher off'); await page.click('.dialog button.danger'); await page.waitForSelector('text=An email was sent');
+  t('removing teacher status emails the member', q(`select count(*) as n from admin_emails where to_user='${U}' and template='auto_teacher_off'`)[0].n === 1);
   t('lifted: sign-in allowed again', q(`select banned_until as b from auth.users where id='${U}'`)[0].b === null);
   // Sensitive actions need a fresh authenticator code. Make this session's code an hour old, then try to change a plan.
   q(`update auth.mfa_amr_claims set created_at = now() - interval '1 hour', updated_at = now() - interval '1 hour' where authentication_method = 'totp' and session_id in (select id from auth.sessions where user_id='${A}');`);
@@ -93,6 +101,10 @@ try {
   t('the site asks for a fresh authenticator code', q(`select plan from profiles where id='${U}'`)[0].plan === 'standard');
   await page.waitForTimeout(Math.max(0, 30000 - (Date.now() % 30000)) + 500);   // an app code works once: wait for the next one
   t('after the fresh code the change goes through', await typeCode(page, '#again', 'button:has-text("Confirm")', 'dd:has-text("Plus")'));
+  await page.waitForSelector('text=An email was sent', { timeout: 20000 });
+  const m2 = q(`select body from admin_emails where to_user='${U}' and template='auto_plan'`);
+  t('changing the plan emails the member with the new plan', m2.length === 1 && m2[0].body.includes('Your plan is now: Plus'), JSON.stringify(m2));
+  t('the reason for a plan change stays inside the team', !m2[0]?.body.includes('Live test of plans'));
   t('plan change saved and shown in the history', (await page.textContent('main')).includes('Live test of plans'));
   await page.click('text=Sign out'); await page.waitForSelector('text=Team sign-in');
   t('no errors in the browser', errors.filter((e) => !/40[0-9]|Failed to load resource/.test(e)).length === 0, errors.join(' | '));
