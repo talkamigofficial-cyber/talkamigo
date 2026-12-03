@@ -18,15 +18,16 @@ const db = async (path: string, body?: unknown) => {
 };
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
-// The TalkAmigo look: white card on light grey, red top edge, "Talk" in near-black + "Amigo" in brand red, red button.
+// The TalkAmigo look: white card on light grey, red band at the top with the name on a white plate ("Talk" near-black + "Amigo" red), red button.
 // (The admin website shows the same layout as a preview: admin/src/email.tsx. Change both together.)
 export function html(name: string, subject: string, message: string, button?: { label: string; url: string } | null): string {
   const paras = message.trim().split(/\n{2,}/).map((p) => `<p style="font-size:15px;line-height:1.6;margin:0 0 16px;color:#111114">${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
   return `<div style="background:#F4F4F6;padding:28px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
 <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #ECECF0">
-<div style="height:6px;background:#E0101F;font-size:0;line-height:0">&nbsp;</div>
+<div style="background:#E0101F;background-image:linear-gradient(135deg,#FF3B2F 0%,#E0101F 55%,#A50A16 100%);padding:22px 28px">
+<span style="display:inline-block;background:#ffffff;border-radius:12px;padding:8px 14px;font-size:22px;font-weight:800;letter-spacing:-.3px;line-height:1.1"><span style="color:#111114">Talk</span><span style="color:#E0101F">Amigo</span></span>
+</div>
 <div style="padding:28px 28px 8px">
-<div style="font-size:24px;font-weight:800;letter-spacing:-.3px;margin:0 0 22px"><span style="color:#111114">Talk</span><span style="color:#E0101F">Amigo</span></div>
 <h1 style="font-size:20px;line-height:1.3;font-weight:800;margin:0 0 16px;color:#111114">${esc(subject)}</h1>
 <p style="font-size:15px;line-height:1.6;margin:0 0 16px;color:#111114">Hi ${esc(name)},</p>
 ${paras}

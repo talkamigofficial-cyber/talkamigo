@@ -10,11 +10,13 @@ Founder: "I don't need to see what you've coded… make it as simple as you can 
 ## Emails to members
 - **Where:** Users → a person → **Send an email**; Website → Enquiries → **Reply** (a sent reply marks the message answered).
 - **How it works:** pick what it is about (ready-written messages from the `admin_email_templates` table), adjust the subject and message, see the real look next to it, send. Parts in [square brackets] must be replaced first (highlighted; the server refuses them too). "Send me a sample" sends it to the team inbox instead.
-- **Look:** white card, red top edge, "Talk" + red "Amigo", red button, "Speak. Connect. Belong." footer with the anti-scam line. Built on the server (`supabase/functions/team-email`); the preview in `admin/src/email.tsx` mirrors it — change both together.
+- **Look:** white card, red band at the top with the name on a white plate ("Talk" + red "Amigo"), red button, "Speak. Connect. Belong." footer with the anti-scam line. Built on the server (`supabase/functions/team-email`); the preview in `admin/src/email.tsx` mirrors it — change both together.
 - **Sending:** server only, through Brevo (same account as sign-up reminders: `BREVO_API_KEY`, `SENDER_EMAIL`). The browser sends who and what, never an address; the server looks the address up. Gmail itself can't be used for this: a Gmail link can only pre-fill plain text, with no design and no record.
 - **Rules (server):** signed in → role with `support.act`, `users.write` or `moderation.act` → second sign-in step → authenticator code typed in the last 10 minutes → at most `admin_emails_per_hour` (30, App settings → Team security) → subject 3–150, message 10–4,000 characters, no blanks. The button on an email comes from the template in the database, so a team member can't add their own link.
 - **Record:** every email is in `admin_emails` (who, to whom, exact words, sent / not sent) and shows on the member's page under "Emails from the team"; the audit log gets `email.sent` / `email.failed` / `email.test`.
 - **Test people:** addresses ending in `.invalid` are recorded but never handed to the mail service.
+
+- **Writer layout (3 Dec, after the founder's phone recording):** header with a close button, scrolling middle, Send buttons always visible at the bottom. On phones it is a full-screen sheet with Write / Preview tabs. All pop-ups are attached to the page itself so they cover the whole screen (they used to sit inside the scrolling page and appeared half-way down on a phone).
 
 ## Not done yet
 - The ready-written messages are in English only and can't yet be edited from the admin site (they are database rows, so no app or site update is needed to change them).

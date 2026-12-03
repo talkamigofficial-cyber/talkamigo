@@ -131,7 +131,9 @@ try {
   const txt = (await o.page.inputValue('#mail-message')).replace(/\[[^\]]*\]/, 'a message you sent in a talk room');
   await o.page.fill('#mail-message', txt);
   t('preview follows what is typed', (await card()).includes('a message you sent in a talk room') && !(await o.page.locator('button:has-text("Send email")').isDisabled()));
-  await shot(o.page, '2b-email');
+  const solid = await o.page.evaluate(() => { const c = getComputedStyle(document.querySelector('.mailbox')); return c.backgroundColor + ' ' + c.opacity + ' ' + getComputedStyle(document.querySelector('.veil')).opacity; });
+  t('email window is solid', /^rgb\(\d+, \d+, \d+\) 1 1$/.test(solid), solid);
+  await shot(o.page, '2b-email'); if (process.env.SHOTS) await o.page.screenshot({ path: `${process.env.SHOTS}/2c-email-view.png` });
   await o.page.click('button:has-text("Send email")'); await o.page.waitForSelector('.notice.ok');
   t('page sends who and what, never an address', SENT.length === 1 && SENT[0].to_user === P.finance[0] && SENT[0].template === 'warning' && !JSON.stringify(SENT[0]).includes('@'), JSON.stringify(SENT));
 
@@ -203,6 +205,21 @@ try {
   await m.signIn(); await m.page.waitForSelector('.tile');
   for (const s of ['Users', 'App settings', 'Team & roles', 'Audit log']) { await m.page.click('.menu-btn'); await m.page.waitForTimeout(350); await m.page.click(`nav >> text=${s}`); await m.page.waitForSelector('.page h1'); await m.page.waitForTimeout(700); }
   t('phone width: page does not scroll sideways', await noSideScroll(m.page));
+  // the email writer on a phone: fills the screen, nothing cut off sideways, Send always in reach, Write / Preview tabs
+  const ph = await person(browser, 'owner', { viewport: { width: 393, height: 760 } }); await ph.signIn(); await ph.page.waitForSelector('.page h1');
+  await ph.page.goto(BASE + '/#/users/' + P.outsider[0]); await ph.page.click('button:has-text("Send an email")');
+  await ph.page.waitForFunction(() => document.querySelector('#mail-message')?.value.length > 10); await ph.page.waitForTimeout(400);
+  const fit = await ph.page.evaluate(() => { const d = document.querySelector('.mailbox').getBoundingClientRect(), b = document.querySelector('.mailbar .btn.primary').getBoundingClientRect();
+    const wide = [...document.querySelectorAll('.mailbox *')].filter((e) => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1).length;
+    return { full: d.top === 0 && d.left === 0 && Math.round(d.width) === innerWidth && Math.round(d.height) === innerHeight, wide, send: b.bottom <= innerHeight && b.top > 0, look: !!document.querySelector('.maillook').offsetParent }; });
+  t('phone: email writer fills the screen, nothing cut off, Send in reach', fit.full && fit.wide === 0 && fit.send && !fit.look, JSON.stringify(fit));
+  if (process.env.SHOTS) await ph.page.screenshot({ path: `${process.env.SHOTS}/8-phone-email-write.png` });
+  await ph.page.click('.mailtabs button:has-text("Preview")'); await ph.page.waitForTimeout(250);
+  t('phone: Preview tab shows the email', await ph.page.locator('.mailcard').isVisible() && !(await ph.page.locator('#mail-message').isVisible()));
+  if (process.env.SHOTS) await ph.page.screenshot({ path: `${process.env.SHOTS}/8-phone-email-preview.png` });
+  t('pop-ups cover the whole screen', await ph.page.evaluate(() => { const v = document.querySelector('.veil').getBoundingClientRect(); return v.top === 0 && v.height === innerHeight && document.querySelector('.veil').parentElement === document.body; }));
+  await ph.page.click('.mailhead .iconbtn'); await ph.page.waitForSelector('.mailbox', { state: 'detached' }); t('phone: X closes the writer', true);
+
   if (process.env.SHOTS) {   // pictures for reviewing the design: phone, phone menu, dark desktop, narrow sidebar
     const snap = (pg, n) => pg.screenshot({ path: `${process.env.SHOTS}/${n}.png` });
     await m.page.click('.menu-btn'); await m.page.waitForTimeout(400); await snap(m.page, '5-phone-menu');

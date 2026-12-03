@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 // Small shared pieces used by every page.
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { explain } from './api';
@@ -49,7 +50,7 @@ export function Confirm({ title, children, confirmLabel, danger, busy, onConfirm
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel(); };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
   }, [onCancel]);
-  return (
+  return createPortal(
     <div className="veil" onClick={onCancel}>
       <div className="dialog" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <h2>{title}</h2>
@@ -59,7 +60,8 @@ export function Confirm({ title, children, confirmLabel, danger, busy, onConfirm
           <button className={'btn ' + (danger ? 'danger' : 'primary')} onClick={onConfirm} disabled={busy}>{busy ? 'Saving…' : confirmLabel}</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

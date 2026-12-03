@@ -1,6 +1,7 @@
 // Write an email to one person from a ready-written message, see exactly how it will look, then send it.
 // The server sends it (it finds the address itself, checks the role, asks for a fresh code and keeps a record).
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { explain, supabase, teamEmail } from './api';
 import { Notice, useLoad, when } from './ui';
 import { Icon } from './icons';
@@ -14,9 +15,8 @@ function Preview({ name, subject, message, button }: { name: string; subject: st
   return (
     <div className="mail" aria-label="How the email will look">
       <div className="mailcard">
-        <i className="mailedge" />
+        <div className="mailedge"><span className="maillogo"><span>Talk</span><b>Amigo</b></span></div>
         <div className="mailbody">
-          <p className="maillogo"><span>Talk</span><b>Amigo</b></p>
           <h3>{subject ? blank(subject) : <em>Subject</em>}</h3>
           <p>Hi {name},</p>
           {message.trim() ? message.trim().split(/\n{2,}/).map((p, i) => <p key={i}>{blank(p)}</p>) : <p><em>Your message will show here.</em></p>}
@@ -54,34 +54,49 @@ export function EmailBox({ to, onClose, onSent }: { to: EmailTo; onClose: () => 
     } catch (e) { setProblem(explain(e)); }
     setBusy('');
   }
-  return (
-    <div className="veil" onClick={() => !busy && onClose()}>
-      <div className="dialog wide" role="dialog" aria-modal="true" aria-label="Write an email" onClick={(e) => e.stopPropagation()}>
-        <h2>Email {to.name ?? to.email}</h2>
-        <p className="muted small">To {to.email} · sent from TalkAmigo's address, in the TalkAmigo look. They can reply to it.</p>
-        {error && <Notice>{error}</Notice>}
-        <div className="mailgrid">
-          <div className="mailform">
-            <label htmlFor="mail-about">What is it about?</label>
-            <select id="mail-about" value={key} onChange={(e) => pick(e.target.value)}>{list?.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select>
-            {tpl?.about && <p className="muted small">{tpl.about}</p>}
-            <label htmlFor="mail-subject">Subject</label>
-            <input id="mail-subject" value={subject} maxLength={150} onChange={(e) => setSubject(e.target.value)} />
-            <label htmlFor="mail-message">Message</label>
-            <textarea id="mail-message" rows={9} maxLength={4000} value={message} onChange={(e) => setMessage(e.target.value)} />
-            <p className="muted small">“Hi {to.name ?? 'there'},” and “The TalkAmigo team” are added for you. Leave an empty line between paragraphs.</p>
+  const [tab, setTab] = useState<'write' | 'look'>('write');
+  return createPortal(
+    <div className="veil sheet" onClick={() => !busy && onClose()}>
+      <div className="dialog wide mailbox" role="dialog" aria-modal="true" aria-label="Write an email" onClick={(e) => e.stopPropagation()}>
+        <header className="mailhead">
+          <span className="tic red"><Icon name="mail" /></span>
+          <div><h2>Email {to.name ?? to.email}</h2><p className="muted small">To {to.email}</p></div>
+          <button className="iconbtn" aria-label="Close" onClick={onClose} disabled={!!busy}><Icon name="x" /></button>
+        </header>
+        <div className="seg mailtabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'write'} aria-pressed={tab === 'write'} onClick={() => setTab('write')}><Icon name="edit" size={14} />Write</button>
+          <button type="button" role="tab" aria-selected={tab === 'look'} aria-pressed={tab === 'look'} onClick={() => setTab('look')}><Icon name="mail" size={14} />Preview</button>
+        </div>
+        <div className={'mailscroll show-' + tab}>
+          {error && <Notice>{error}</Notice>}
+          <div className="mailgrid">
+            <div className="mailform">
+              <label htmlFor="mail-about">What is it about?</label>
+              <select id="mail-about" value={key} onChange={(e) => pick(e.target.value)}>{list?.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}</select>
+              {tpl?.about && <p className="muted small">{tpl.about}</p>}
+              <label htmlFor="mail-subject">Subject</label>
+              <input id="mail-subject" value={subject} maxLength={150} onChange={(e) => setSubject(e.target.value)} />
+              <label htmlFor="mail-message">Message</label>
+              <textarea id="mail-message" rows={9} maxLength={4000} value={message} onChange={(e) => setMessage(e.target.value)} />
+              <p className="muted small">“Hi {to.name ?? 'there'},” and “The TalkAmigo team” are added for you. Leave an empty line between paragraphs.</p>
+            </div>
+            <div className="maillook">
+              <p className="muted small mailcap">This is what {to.name ?? 'they'} will see</p>
+              <Preview name={to.name ?? 'there'} subject={subject} message={message} button={tpl?.button_label ?? null} />
+            </div>
           </div>
-          <Preview name={to.name ?? 'there'} subject={subject} message={message} button={tpl?.button_label ?? null} />
         </div>
-        {why && <p className="muted small mailwhy"><Icon name="edit" size={13} /> {why}</p>}
-        {problem && <Notice>{problem}</Notice>}{note && <Notice kind="ok">{note}</Notice>}
-        <div className="row end wrap">
-          <button className="btn" onClick={onClose} disabled={!!busy}>Cancel</button>
-          <button className="btn" onClick={() => send(true)} disabled={!ready || !!busy} title="Sends this email to the team's own inbox so you can see it">{busy === 'sample' ? 'Sending…' : 'Send me a sample'}</button>
-          <button className="btn primary" onClick={() => send(false)} disabled={!ready || !!busy}><Icon name="mail" size={15} />{busy === 'send' ? 'Sending…' : 'Send email'}</button>
-        </div>
+        <footer className="mailbar">
+          {why && <p className="mailwhy"><Icon name="edit" size={13} /> {why}</p>}
+          {problem && <Notice>{problem}</Notice>}{note && <Notice kind="ok">{note}</Notice>}
+          <div className="row end">
+            <button className="btn" onClick={() => send(true)} disabled={!ready || !!busy} title="Sends this email to the team's own inbox so you can see it">{busy === 'sample' ? 'Sending…' : 'Send me a sample'}</button>
+            <button className="btn primary" onClick={() => send(false)} disabled={!ready || !!busy}><Icon name="mail" size={15} />{busy === 'send' ? 'Sending…' : 'Send email'}</button>
+          </div>
+        </footer>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
