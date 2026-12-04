@@ -2004,6 +2004,133 @@ html += `<script>
 </script>`; applied.push('r4: big-text Flicks fit above the caption');
  // the beta has no </body>: added at the very end
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Admin connection (4 Dec 2026, founder: "we have to be able to control everything").
+//   The page's built-in gifts, coin packs, plan prices and money settings become starting values only.
+//   At launch (and every time the app comes back to the front) the page reads the lists the admin website
+//   edits (gifts, coin_packs, plans, app_config) and uses those instead. The last answer is kept on the phone,
+//   so the app still opens with the latest known values when there is no connection.
+//   Reports made in the app are sent to the server (Reports page of the admin website), and their status
+//   in Settings → Account status comes from the team's real decision.
+//   Not followed yet (their wording is fixed in 8 languages in the beta): room time per day, seats on stage,
+//   boost lengths, plan names and benefit lists. See docs/features/app-admin-connection.md.
+// ─────────────────────────────────────────────────────────────────────────────
+change('admin: gift limits can change', "const GIFT_DAY=20000;", "let GIFT_DAY=20000, GIFT_CONFIRM=500, GIFT_SECURE=1000, LESSON_PRICE=0.99; const PP={week:2.99,month:9.99,year:79.99,life:199.99};");
+change('admin: diamond rate can change', "const DIAMOND_RATE=0.25;", "let DIAMOND_RATE=0.25;");
+change('admin: confirm step follows the setting', "if(g.cost>=500&&!UI.giftOK&&!UI.secOK)", "if(g.cost>=GIFT_CONFIRM&&!UI.giftOK&&!UI.secOK)");
+change('admin: Face ID step follows the setting', "if(g.cost>=1000&&needSecure('giftsend'", "if(g.cost>=GIFT_SECURE&&needSecure('giftsend'");
+change('admin: gifts switched off are not offered', "GIFTS.filter(x=>!GCATS[UI.gcat||'All']||GCATS[UI.gcat||'All'].includes(x.id))", "GIFTS.filter(x=>!x.off).sort((a,b)=>(a.so||0)-(b.so||0)).filter(x=>!GCATS[UI.gcat||'All']||GCATS[UI.gcat||'All'].includes(x.id))");
+change('admin: a gift switched off cannot be sent', "const g=GIFTS.find(x=>x.id===UI.giftSel), to=UI.sheet.to; if(!g||to==='me'||!P[to]) return;", "const g=GIFTS.find(x=>x.id===UI.giftSel), to=UI.sheet.to; if(!g||g.off||to==='me'||!P[to]) return;");
+change('admin: gift share wording follows the setting', "That’s 25% of the gift’s coins. Coins have no cash value; gifts can’t be refunded once sent.</span>", "That’s ${Math.round(DIAMOND_RATE*100)}% of the gift’s coins. Coins have no cash value; gifts can’t be refunded once sent.</span>");
+{ // the same sentence with another percentage, in every language (built from the beta's own translations of the 25% line)
+  const m = html.match(/\nThat’s 25% of the gift’s coins\. Coins have no cash value; gifts can’t be refunded once sent\.\|([^\n]+)\n/);
+  if (!m) throw new Error('build-web: gift share line not found in the translation table');
+  const t = m[1].split('|'); if (t.length !== 7 || t.some((x) => !/25/.test(x))) throw new Error('build-web: gift share line has an unexpected shape');
+  const L = ['fr', 'es', 'pt', 'de', 'it', 'ja', 'ar'];
+  const obj = L.map((l, i) => l + ':' + JSON.stringify(t[i].replace('25', '$1'))).join(',');
+  change('admin: gift share wording, other percentages: rule', "[/^10 min left in this live$/,'w10aLive']", "[/^That’s (\\d+)% of the gift’s coins\\. Coins have no cash value; gifts can’t be refunded once sent\\.$/,'diaPct'],[/^10 min left in this live$/,'w10aLive']");
+  change('admin: gift share wording, other percentages: texts', "w10aLive:{fr:'Plus que 10 min dans ce live'", "diaPct:{" + obj + "},w10aLive:{fr:'Plus que 10 min dans ce live'");
+}
+{ // plan and lesson prices: one place each instead of numbers written in the screens
+  const swap = (name, find, rep, min) => { const n = html.split(find).length - 1; if (n < min) throw new Error(`build-web: "${name}" expected at least ${min}, found ${n}`); html = html.split(find).join(rep); applied.push(name + ' (' + n + ' places)'); };
+  swap('admin: yearly Plus price', 'money(79.99)', 'money(PP.year)', 3);
+  swap('admin: yearly Plus price in sums', 'priceV(79.99)', 'priceV(PP.year)', 2);
+  swap('admin: monthly Plus price in sums', 'priceV(9.99)', 'priceV(PP.month)', 1);
+  swap('admin: monthly Plus price', 'money(9.99)', 'money(PP.month)', 4);
+  swap('admin: weekly Plus price', 'money(2.99)', 'money(PP.week)', 4);
+  swap('admin: Infinity price', 'money(199.99)', 'money(PP.life)', 2);
+  swap('admin: prices on the payment sheet', "price:v==='plus'?(yr?79.99:UI.plan==='week'?2.99:9.99):199.99", "price:v==='plus'?(yr?PP.year:UI.plan==='week'?PP.week:PP.month):PP.life", 1);
+  swap('admin: lesson price (open now)', 'price:0.99,level:C0.level', 'price:LESSON_PRICE,level:C0.level', 2);
+  swap('admin: lesson price (planned)', 'price:.99,level:x.level', 'price:LESSON_PRICE,level:x.level', 2);
+  for (const left of ['79.99', '199.99']) if (html.includes(left)) { const i = html.indexOf(left); if (!/PP=\{/.test(html.slice(i - 60, i))) throw new Error('build-web: a plan price is still written in a screen: …' + html.slice(i - 60, i + 20)); }
+}
+// reports: sent to the team for real; no pretend "we took action" 9 seconds later for signed-in accounts
+change('admin: reports reach the team',
+  "UI.sheet={t:'repdone',blocked:bl,danger:v==='Someone may be in danger'}; render(); setTimeout(()=>{ r.st='Action taken'; notify('comment','<b>Your report</b> We reviewed it and took action. Thank you.','set:status',null,{style:'safety'}); },9000); break; }",
+  "UI.sheet={t:'repdone',blocked:bl,danger:v==='Someone may be in danger'}; render(); if(S.sbUid){ r.at=Date.now(); r.ev=window.repEvidence?window.repEvidence(sh):null; r.wait=1; save(); window.repSend&&window.repSend(); } else setTimeout(()=>{ r.st='Action taken'; notify('comment','<b>Your report</b> We reviewed it and took action. Thank you.','set:status',null,{style:'safety'}); },9000); break; }");
+change('admin: report status wording when no action was needed', "\nAction taken|Mesure prise|",
+  "\nWe reviewed it. Thank you for telling us.|On l’a examiné. Merci de nous avoir prévenus.|Lo revisamos. Gracias por avisarnos.|Analisamos. Obrigado por nos avisar.|Wir haben es geprüft. Danke für deine Meldung.|L’abbiamo esaminato. Grazie per la segnalazione.|確認しました。ご報告ありがとうございます。|راجعناه. شكرًا لإبلاغنا.\nReviewed|Examiné|Revisado|Analisado|Geprüft|Esaminato|確認済み|تمت المراجعة\nAction taken|Mesure prise|");
+html += `<script>
+/* [app] admin connection (scripts/build-web.mjs): lists and settings from the server, reports to the team */
+(function(){
+  var KEY='ta_live_cat', ALIAS={cafe:'coffee',big_heart:'heart',mic_drop:'mic'}, CATN={popular:'Popular',love:'Love',luxury:'Luxury',seasonal:'Seasonal'};
+  var CFG=['boost_prices','gift_daily_limit_coins','gift_confirm_from_coins','gift_secure_from_coins','diamond_rate_pct','lesson_price_minor','cashout_tiers'];
+  function num(x,lo,hi){ x=+x; return isFinite(x)&&x>=lo&&x<=hi?x:null; }
+  function plain(x){ return String(x==null?'':x).replace(/[<>&"'\`]/g,'').slice(0,40); }
+  function sig(){ return JSON.stringify([GIFTS,GCATS,PACKS,BOOSTS,PP,GIFT_DAY,GIFT_CONFIRM,GIFT_SECURE,DIAMOND_RATE,LESSON_PRICE,TIERS,TIERS_C]); }
+  function apply(d){ if(!d||typeof d!=='object') return false; var before=sig();
+    try{ if(Array.isArray(d.gifts)&&d.gifts.length){ var now=Date.now(), seen={};
+      d.gifts.forEach(function(r,i){ var id=plain(ALIAS[r.key]||r.key), c=num(r.coins,1,1000000), nm=plain(r.name), e=plain(r.emoji); if(!id||!c||!nm||!e) return;
+        var on=r.active!==false&&(!r.starts_at||Date.parse(r.starts_at)<=now)&&(!r.ends_at||Date.parse(r.ends_at)>now);
+        var g=GIFTS.find(function(x){ return x.id===id; }); if(!g){ g={id:id}; GIFTS.push(g); }
+        g.name=nm; g.e=e; g.cost=c; g.cat=r.category; g.so=i; g.off=!on; if(r.category==='seasonal') g.tag='Seasonal'; else delete g.tag; seen[id]=1; });
+      GIFTS.forEach(function(g){ if(!seen[g.id]) g.off=true; });
+      if(GIFTS.some(function(g){ return !g.off; })){
+        Object.keys(GCATS).forEach(function(k){ if(k!=='All') delete GCATS[k]; });
+        Object.keys(CATN).forEach(function(c){ var ids=GIFTS.filter(function(g){ return !g.off&&g.cat===c; }).map(function(g){ return g.id; }); if(ids.length) GCATS[CATN[c]]=ids; });
+        if(UI.gcat&&!(UI.gcat in GCATS)) UI.gcat='All';
+        var sel=GIFTS.find(function(g){ return g.id===UI.giftSel; }); if(!sel||sel.off) UI.giftSel=GIFTS.filter(function(g){ return !g.off; }).sort(function(a,b){ return (a.so||0)-(b.so||0); })[0].id;
+      } else GIFTS.forEach(function(g){ if(seen[g.id]===undefined) g.off=false; });
+    } }catch(e){}
+    try{ if(Array.isArray(d.packs)){ var rows=d.packs.filter(function(r){ return r.currency==='eur'&&r.active!==false&&num(r.coins,1,10000000)&&num(r.ref_price_minor,1,10000000); });
+      if(rows.length){ var base=Math.min.apply(null,rows.map(function(r){ return r.coins/r.ref_price_minor; })); PACKS.length=0;
+        rows.forEach(function(r){ var b=Math.floor((r.coins/r.ref_price_minor/base-1)*100+1e-9); PACKS.push([r.coins,r.ref_price_minor/100,b>0?'+'+b+'%':'']); }); } } }catch(e){}
+    try{ (d.plans||[]).forEach(function(p){ (p.products||[]).forEach(function(x){ var v=num(x.ref_price_minor,1,10000000); if(!v||x.currency!=='eur') return; v=v/100;
+        if(p.key==='plus'&&x.period==='week') PP.week=v; if(p.key==='plus'&&x.period==='month') PP.month=v; if(p.key==='plus'&&x.period==='year') PP.year=v; if(p.key==='infinity'&&x.period==='once') PP.life=v; }); }); }catch(e){}
+    try{ var c=d.config||{}, v;
+      if(c.boost_prices) Object.keys(BOOSTS).forEach(function(k){ var n=num((c.boost_prices[k]||{}).coins,1,1000000); if(n) BOOSTS[k].cost=n; });
+      if((v=num(c.gift_daily_limit_coins,1,100000000))) GIFT_DAY=v;
+      if((v=num(c.gift_confirm_from_coins,1,100000000))) GIFT_CONFIRM=v;
+      if((v=num(c.gift_secure_from_coins,1,100000000))) GIFT_SECURE=v;
+      if((v=num(c.diamond_rate_pct,1,100))) DIAMOND_RATE=v/100;
+      if((v=num(c.lesson_price_minor,1,100000))) LESSON_PRICE=v/100;
+      var t=c.cashout_tiers; if(t&&typeof t==='object'){ var ok=function(a){ return Array.isArray(a)&&a.length===TIERS.length&&a.every(function(x,i){ return Array.isArray(x)&&x[0]===TIERS[i][0]&&num(x[1],1,100000000); }); };
+        Object.keys(t).forEach(function(cur){ var C=cur.toUpperCase(); if(!TIERS_C[C]||!ok(t[cur])) return; TIERS_C[C]=t[cur].map(function(x){ return x[1]/100; }); if(C==='EUR') t[cur].forEach(function(x,i){ TIERS[i][1]=x[1]/100; }); }); }
+    }catch(e){}
+    return sig()!==before; }
+  var busy=false, last=0;
+  function load(force){ if(busy||(!force&&Date.now()-last<120000)) return; busy=true; last=Date.now();
+    Promise.all([SB.call('/rest/v1/gifts?select=key,name,emoji,coins,category,starts_at,ends_at,active&order=sort',null,false),
+      SB.call('/rest/v1/coin_packs?select=product_id,coins,ref_price_minor,currency,active&order=sort',null,false),
+      SB.call('/rest/v1/plans?select=key,products,active&order=sort',null,false),
+      SB.call('/rest/v1/app_config?select=key,value&key=in.('+CFG.join(',')+')',null,false)])
+    .then(function(a){ var cfg={}; (a[3]||[]).forEach(function(r){ cfg[r.key]=r.value; }); var d={at:Date.now(),gifts:a[0],packs:a[1],plans:a[2],config:cfg};
+      try{ localStorage.setItem(KEY,JSON.stringify(d)); }catch(e){} if(apply(d)){ try{ render(); }catch(e){} } })
+    .catch(function(){ last=0; }).then(function(){ busy=false; }); }
+  window.liveCat={load:load,apply:apply};
+  try{ if(apply(JSON.parse(localStorage.getItem(KEY)||'null'))) render(); }catch(e){}
+  load(true);
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'){ load(); repSend(); } });
+  window.addEventListener('online',function(){ load(true); repSend(); });
+
+  /* reports */
+  var RKIND={user:'profile',msg:'message',flick:'flick',post:'flick',comment:'comment',room:'room',live:'live'};
+  var RWHY={'Harassment or bullying':'harassment','Sexual or inappropriate content':'nudity','Hate speech':'hate','Violence or threats':'violence','Spam or scam':'spam','Asking for money or personal details':'scam','Seems to be under 18':'underage','Someone may be in danger':'danger','Something else':'other'};
+  var cut=function(x,n){ return String(x==null?'':x).slice(0,n); };
+  window.repEvidence=function(sh){ var ev={kind:sh.k,app_lang:(function(){ try{ return appLang(); }catch(e){ return ''; } })()}; var p=P[sh.by];
+    if(p){ ev.shown_name=cut(p.name,60); ev.shown_id=cut(sh.by,60); if(p.handle) ev.username=cut(p.handle,40); if(!p.uid) ev.not_a_real_account=true; }
+    try{ if(sh.k==='msg'){ var R=msgRef(sh.id); if(R){ var list=R.grp?S.groups[R.cid].msgs:S.chats[R.cid].msgs;
+        ev.messages=list.slice(Math.max(0,R.i-10),R.i+1).map(function(m){ var by=R.grp?m.by:(m.f==='me'?'me':R.cid); return {by:by==='me'?'reporter':cut((P[by]||{}).name||by,60),text:cut(m.t||(m.del?'(deleted)':m.voice||m.v?'(voice message)':m.img?'(photo)':'(other)'),500)}; }); } }
+      if(sh.k==='room'||sh.k==='live'){ var x=(sh.k==='live'?S.lives:S.rooms).find(function(y){ return y.id===sh.id; }); if(x) ev.title=cut(x.title,200); }
+    }catch(e){}
+    return ev; };
+  var sending=false;
+  function repSend(){ if(sending||!S.sbUid||!Array.isArray(S.reports)) return; var r=S.reports.find(function(x){ return x.wait&&!x.sid; }); if(!r){ repSync(); return; }
+    var p=P[r.by]; sending=true;
+    SB.rpc('report_create',{p_kind:RKIND[r.k]||'profile',p_id:cut(r.id||r.by||'unknown',100)||'unknown',p_reason:RWHY[r.why]||'other',p_note:null,p_target_user:(p&&p.uid)||null,p_evidence:r.ev||null})
+      .then(function(id){ r.sid=id; delete r.wait; delete r.ev; save(); sending=false; repSend(); })
+      .catch(function(e){ sending=false; if(e&&(e.code==='offline'||e.code==='auth'||e.status>=500)) return; /* refused for good (e.g. too many in an hour): stop retrying */ delete r.wait; delete r.ev; save(); }); }
+  var syncAt=0;
+  function repSync(force){ if(!S.sbUid||(!force&&Date.now()-syncAt<60000)) return; var mine=(S.reports||[]).filter(function(x){ return x.sid&&x.st==='Under review'; }); if(!mine.length) return; syncAt=Date.now();
+    SB.call('/rest/v1/reports?select=id,status&id=in.('+mine.map(function(x){ return x.sid; }).join(',')+')').then(function(rows){ var ch=false;
+      (rows||[]).forEach(function(row){ var r=mine.find(function(x){ return x.sid===row.id; }); if(!r||row.status==='open') return; r.st=row.status==='actioned'?'Action taken':'Reviewed'; ch=true;
+        try{ notify('comment',row.status==='actioned'?'<b>Your report</b> We reviewed it and took action. Thank you.':'<b>Your report</b> We reviewed it. Thank you for telling us.','set:status',null,{style:'safety'}); }catch(e){} });
+      if(ch){ save(); try{ render(); }catch(e){} } }).catch(function(){ syncAt=0; }); }
+  window.repSend=repSend; window.repSync=repSync;
+  setTimeout(repSend,3000);
+})();
+</script>`; applied.push('admin connection: lists and settings from the server, reports to the team');
+
 // iPhone top and bottom space: the app hands the page the real sizes (--sa-top, --sa-bottom…, set in src/web/BetaApp.tsx).
 // The web view's own env(safe-area-inset-…) was wrong on the founder's iPhone (page pushed ~59 pt down, tab labels cut).
 { const before = html.length;

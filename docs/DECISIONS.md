@@ -269,3 +269,11 @@ Date · decision · why. Newest at the bottom.
 ## 4 Dec 2026 — Emails page, TalkAmigo colours in the admin
 - The team controls all member emails from one Emails page: read what was sent, edit the ready-written and automatic messages, switch each automatic email on or off. Editing = owner/admin with a fresh code, audited.
 - Admin charts now use TalkAmigo's own colours (red, near-black, coral) instead of blue/green/violet (founder's request; replaces the 2 Dec choice to keep red for actions only inside charts).
+
+## 4 Dec 2026 — the app follows the admin website
+- Founder's answers: next work = connect the app; emails in English, French and Spanish following the member's app language; automatic emails stay ticked (can untick); **nothing goes live without the founder's yes**.
+- The app reads gifts, coin packs, plan prices, boost prices, gift limits, the Diamond share, the lesson price and cash-out amounts from the server at every start, keeps the last answer on the phone, and falls back to its built-in values. Why: routine changes must never need an app update (rule 11).
+- Bonus tags on coin packs are worked out from the packs and rounded down, so they never promise more than the pack gives.
+- Reports from the app go to the team; the pretend "we took action" after 9 seconds is gone for signed-in members.
+- Not connected yet, on purpose: room time, seats, boost lengths, plan benefit lists (their sentences are fixed in 8 languages). See docs/features/app-admin-connection.md.
+
