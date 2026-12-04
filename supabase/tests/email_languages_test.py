@@ -43,6 +43,7 @@ try:
     t('unknown or missing language means English', q(f"select admin_email_start('{O}', '{S}', null) r")[0]['r']['lang'] == 'en')
     t('member page shows the app language', as_user(O, f"select admin_user('{M}') r")[0]['r']['app_lang'] == 'es')
     t('members cannot touch the language record', refused(as_user(M, "select admin_email_lang(gen_random_uuid(), 'fr')"), 'permission denied') and refused(as_user(None, "select admin_email_lang(gen_random_uuid(), 'fr')"), 'permission denied'))
+    t('only the server may write the language record', q("select has_function_privilege('service_role','public.admin_email_lang(uuid,text)','execute') a, has_function_privilege('authenticated','public.admin_email_lang(uuid,text)','execute') b, has_function_privilege('anon','public.admin_email_lang(uuid,text)','execute') c")[0] == {'a': True, 'b': False, 'c': False})
     t('members cannot read the email texts', as_user(M, 'select count(*) n from admin_email_templates')[0]['n'] == 0)
 finally:
     clean()

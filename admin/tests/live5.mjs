@@ -73,6 +73,13 @@ try {
   r = await call(null, { table: 'admin_email_templates', write: { key: 'evil', name: 'x', subject: 's', body: 'b' } }); t('ready-written messages cannot be changed directly', /^(401|403) /.test(r), r);
   r = await call(null, { table: 'admin_emails?select=id', anon: true }); t('visitors cannot read sent emails', /^(401|403) /.test(r) || r === '200 []', r);
   r = await call({ ...good, sample: true }); t('a real sample reaches the mail service (team inbox)', /^200 .*sample/.test(r), r);
+  // languages: a real French sample; a Spanish member gets Spanish without the page asking; the record keeps the language
+  r = await call({ ...good, subject: 'Ta question à TalkAmigo', message: 'Merci de nous avoir écrit. Voici la réponse à ta question.', lang: 'fr', sample: true }); t('a real French sample reaches the mail service', /^200 .*sample.*"lang":"fr"/.test(r), r);
+  q(`update auth.users set raw_user_meta_data = '{"lang":"es"}' where id = '${U}'`);
+  r = await call({ ...good, subject: 'Tu pregunta a TalkAmigo', message: 'Gracias por escribirnos. Aquí tienes la respuesta a tu pregunta.' }); t("the member's own language is used when none is given", /^200 .*"lang":"es"/.test(r), r);
+  t('the record keeps the language', q(`select lang from admin_emails where to_user='${U}' order by at desc limit 1`)[0].lang === 'es');
+  r = await call({ ...good, lang: 'xx' }); t('an unknown language falls back to the member’s', /^200 .*"lang":"es"/.test(r), r);
+  q(`update auth.users set raw_user_meta_data = '{}' where id = '${U}'`);
 
   q(`update staff set role_key='analyst' where email='${email}';`);
   r = await call(good); t('a role without the permission is refused', /^403 .*team_only/.test(r), r);
@@ -82,7 +89,7 @@ try {
   q(`delete from admin_emails where sent_by='${A}' and subject='filler';`);
   q(`update auth.mfa_amr_claims set created_at = now() - interval '1 hour', updated_at = now() - interval '1 hour' where authentication_method = 'totp' and session_id in (select id from auth.sessions where user_id='${A}');`);
   r = await call(good, { refresh: true }); t('an hour-old authenticator code is refused', /^403 .*fresh_code_needed/.test(r), r);
-  t('refused calls sent nothing', q(`select count(*) as n from admin_emails where to_user='${U}' and status <> 'test'`)[0].n === 0 && q(`select count(*) as n from admin_emails where to_user='${U}'`)[0].n === 2);
+  t('refused calls sent nothing', q(`select count(*) as n from admin_emails where to_user='${U}' and status <> 'test'`)[0].n === 0 && q(`select count(*) as n from admin_emails where to_user='${U}'`)[0].n === 5);
   t('no errors in the browser', errors.length === 0, errors.join(' | '));
 } catch (e) { t('live run', false, e.message); }
 finally { await browser.close(); clean(); if (server) try { process.kill(-server.pid); } catch {} }

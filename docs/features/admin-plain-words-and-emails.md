@@ -64,4 +64,4 @@ Founder: "I don't need to see what you've coded… make it as simple as you can 
   (config.write + a fresh authenticator code to edit; every save in the audit log with its language).
 - **Tests:** `supabase/tests/email_languages_test.py` (21), language checks in `admin/tests/e2e.mjs` (52 in total).
 - **Migration:** `20261204000024_email_languages.sql` (applied to dev; the site already live keeps working with it).
-  The sender (`team-email`) and the new screens go live only with the founder's yes.
+  Live since 4 Dec 2026 (founder's yes): sender `team-email` version 3 and the new screens. Live test: `admin/tests/live5.mjs` (26).

@@ -40,4 +40,4 @@ above. Audit: every change to these lists and settings is already written to the
 `tests/app/reports.mjs` (10 checks).
 
 **Definition of done.** Light and dark unchanged (same screens) · works offline (last known values; reports wait) ·
-server enforces permissions · tests pass · not yet on phones: needs an app update to be sent (founder's yes first).
+server enforces permissions · tests pass · published to the `preview` channel on 4 Dec 2026 after the founder's yes.

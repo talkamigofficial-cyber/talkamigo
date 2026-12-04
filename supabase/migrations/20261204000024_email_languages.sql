@@ -43,6 +43,7 @@ end $function$;
 create or replace function public.admin_email_lang(p_id uuid, p_lang text) returns void language sql security definer set search_path to 'public' as
 $$ update admin_emails set lang = case when p_lang in ('fr','es') then p_lang else 'en' end where id = p_id $$;
 revoke all on function public.admin_email_lang(uuid, text) from public, anon, authenticated;
+grant execute on function public.admin_email_lang(uuid, text) to service_role;   -- only the email sender (server) may call it
 
 -- saving a text: p_lang 'en' works as before; 'fr' / 'es' save that language's subject and message only
 -- (name, hint, button and on/off belong to the message, not to a language). Empty subject and message = remove that version.
