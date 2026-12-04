@@ -1,7 +1,7 @@
 // Public website management: pages, news posts, legal texts and banners (draft → published, versions, scheduled publishing),
 // site-wide settings (maintenance mode, menu, footer, colours), pictures and contact-form enquiries.
 import { useState } from 'react';
-import { EmailBox } from '../email';
+import { EmailBox, langOf } from '../email';
 import { can, explain, rpc, supabase, type Me } from '../api';
 import { SUPABASE_URL } from '../config';
 import { Confirm, Notice, Page, useLoad, when } from '../ui';
@@ -270,7 +270,7 @@ function Enquiries({ me, onChange }: { me: Me; onChange: () => unknown }) {
         </tbody></table></div>
       <p className="muted small">Messages sent through the website's contact form. “Reply” sends a TalkAmigo email and marks the message answered.</p>
       {done && <Notice kind="ok">{done}</Notice>}
-      {writing && <EmailBox to={{ enquiry: writing.id, name: writing.name, email: writing.email, start: 'reply' }} onClose={() => setWriting(null)} onSent={(text) => { setWriting(null); setDone(text); void reload(); void onChange(); }} />}
+      {writing && <EmailBox to={{ enquiry: writing.id, name: writing.name, email: writing.email, lang: langOf((writing.locale ?? '').slice(0, 2)), start: 'reply' }} onClose={() => setWriting(null)} onSent={(text) => { setWriting(null); setDone(text); void reload(); void onChange(); }} />}
     </>
   );
 }

@@ -276,4 +276,4 @@ Date · decision · why. Newest at the bottom.
 - Bonus tags on coin packs are worked out from the packs and rounded down, so they never promise more than the pack gives.
 - Reports from the app go to the team; the pretend "we took action" after 9 seconds is gone for signed-in members.
 - Not connected yet, on purpose: room time, seats, boost lengths, plan benefit lists (their sentences are fixed in 8 languages). See docs/features/app-admin-connection.md.
-
+- Emails: French and Spanish versions of all 14 ready-written and automatic emails, chosen from the member's app language, each editable on its own in the Emails page; a missing version falls back to English. Other app languages (pt, de, it, ja, ar) get English for now.

@@ -52,7 +52,7 @@ async function carry(route, uidOf) {   // the browser's backend calls → the re
     res = asUser(uid, `select ${fn}(${Object.entries(body).map(([k, v]) => `${k} => ${lit(k, v)}`).join(', ')}) as r;`);
     if (Array.isArray(res)) return json(200, res[0].r);
   } else if (url.pathname === '/rest/v1/admin_email_templates') {
-    res = asUser(uid, 'select key,name,about,subject,body,button_label,button_url,auto from admin_email_templates where active order by sort;');
+    res = asUser(uid, 'select key,name,about,subject,body,button_label,button_url,auto,texts from admin_email_templates where active order by sort;');
     if (Array.isArray(res)) return json(200, res);
   } else if (url.pathname === '/rest/v1/admin_emails') {
     res = asUser(uid, `select id,at,subject,body,status,error from admin_emails where to_user = '${(url.searchParams.get('to_user') || '').replace(/[^0-9a-f-]/g, '')}' order by at desc limit 20;`);
@@ -137,6 +137,18 @@ try {
   await o.page.click('button:has-text("Send email")'); await o.page.waitForSelector('.notice.ok');
   t('page sends who and what, never an address', SENT.length === 1 && SENT[0].to_user === P.finance[0] && SENT[0].template === 'warning' && !JSON.stringify(SENT[0]).includes('@'), JSON.stringify(SENT));
 
+  // languages: the email follows the member's app language (English, French, Spanish); the sender can pick another
+  q(`update auth.users set raw_user_meta_data = '{"lang":"fr"}' where id = '${P.finance[0]}'`);
+  await o.page.reload(); await o.page.click('button:has-text("Send an email")'); await o.page.waitForSelector('.mailcard');
+  await o.page.waitForFunction(() => document.querySelector('#mail-subject').value.includes('presque'));
+  t('a French member gets the French words by default', (await o.page.textContent('.langseg [aria-pressed=true]')) === 'Français' && (await card()).includes('Bonjour') && (await card()).includes('Ouvrir TalkAmigo') && (await card()).includes('L’équipe TalkAmigo') && (await o.page.textContent('.mailform')).includes('uses the app in Français'));
+  await shot(o.page, '2e-email-french');
+  await o.page.click('.langseg >> text=Español'); await o.page.waitForFunction(() => document.querySelector('#mail-subject').value.includes('casi lista'));
+  t('switching to Spanish swaps the words and the look', (await card()).includes('Hola') && (await card()).includes('Abrir TalkAmigo') && (await card()).includes('El equipo de TalkAmigo'));
+  await o.page.click('button:has-text("Send email")'); await o.page.waitForSelector('.notice.ok');
+  t('the page tells the server which language it wrote in', SENT.length === 2 && SENT[1].lang === 'es' && SENT[1].subject.includes('casi lista'), JSON.stringify(SENT[1]));
+  q(`update auth.users set raw_user_meta_data = '{}' where id = '${P.finance[0]}'`);
+
   // Emails page: what was sent, the ready-written messages, and the automatic emails with their on/off switches
   await o.page.click('nav a[href="#/emails"]'); await o.page.waitForSelector('.page h1:has-text("Emails")'); await o.page.waitForSelector('tbody tr');
   await o.page.click('[role=tab]:has-text("Ready-written")'); await o.page.waitForSelector('.textcard');
@@ -148,6 +160,14 @@ try {
   await o.page.click('.mailbar >> text=Save'); await o.page.waitForSelector('.notice.ok');
   t('editing a message saves it on the server', q("select subject from admin_email_templates where key='reply'")[0].subject === 'Your question to TalkAmigo (e2e)');
   q(`update admin_email_templates set subject='${oldSubject.replace(/'/g, "''")}' where key='reply'`);
+  t('each message shows which languages are written', (await o.page.locator('.textcard:has-text("Answer a question") .langs .pill.ok').count()) === 3);
+  await o.page.click('.textcard:has-text("Answer a question") >> text=Edit'); await o.page.waitForSelector('#t-subject');
+  await o.page.click('.langseg >> text=Español'); await o.page.waitForFunction(() => document.querySelector('#t-subject').value === 'Tu pregunta a TalkAmigo');
+  t('the editor has a Spanish version with the Spanish look', (await o.page.textContent('.mailcard')).includes('Hola, Amira:') && (await o.page.inputValue('#t-body')).includes('Gracias por escribirnos'));
+  await o.page.fill('#t-subject', 'Tu pregunta a TalkAmigo (e2e)'); await o.page.click('.mailbar >> text=Save'); await o.page.waitForSelector('.notice.ok');
+  const after = q("select subject, texts->'es'->>'subject' es, texts->'fr'->>'subject' fr from admin_email_templates where key='reply'")[0];
+  t('saving one language leaves the others alone', after.es === 'Tu pregunta a TalkAmigo (e2e)' && after.fr === 'Ta question à TalkAmigo' && after.subject === oldSubject, after);
+  q(`update admin_email_templates set texts = jsonb_set(texts, '{es,subject}', '"Tu pregunta a TalkAmigo"') where key='reply'`);
   await o.page.click('[role=tab]:has-text("Automatic")'); await o.page.waitForSelector('.textcard:has-text("Sent when the team changes a plan")');
   t('five automatic emails, each with a switch', (await o.page.locator('.textcard .switch.on').count()) === 5);
   await o.page.click('.textcard:has-text("Sent when the team changes a plan") .switch'); await o.page.waitForSelector('.notice.ok');
@@ -156,7 +176,10 @@ try {
   t('and back on', q("select active from admin_email_templates where key='auto_plan'")[0].active === true);
   await o.page.click('.textcard:has-text("Sent when an account is suspended") >> text=Edit'); await o.page.waitForSelector('.fills');
   t('automatic email shows what is filled in, with an example', (await o.page.textContent('.fills')).includes('how long the suspension lasts') && (await o.page.textContent('.mailcard')).includes('for 7 days'));
-  await shot(o.page, '2d-emails-auto-edit'); await o.page.click('.mailhead .iconbtn'); await shot(o.page, '2d-emails-auto');
+  await shot(o.page, '2d-emails-auto-edit');
+  await o.page.click('.langseg >> text=Français'); await o.page.waitForFunction(() => document.querySelector('.mailcard').textContent.includes('pour 7 jours'));
+  t('automatic email in French, with a French example', (await o.page.textContent('.mailcard')).includes('Motif : Insultes répétées') && (await o.page.textContent('.mailcard')).includes('Bonjour Amira,'));
+  await shot(o.page, '2f-emails-auto-french'); await o.page.click('.mailhead .iconbtn'); await shot(o.page, '2d-emails-auto');
 
   await o.page.click('nav >> text=App settings'); await o.page.waitForSelector('text=Cash-outs allowed per month');
   const row = o.page.locator('.setting', { hasText: 'Cash-outs allowed per month' });

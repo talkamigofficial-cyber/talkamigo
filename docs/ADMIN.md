@@ -79,6 +79,7 @@ The app and the admin website grow together. **Before** a feature is built, it g
 | Suspending accounts | `users.write` or `moderation.act` | — | — | reason required, history on the user page | `user.suspended` / `user.unsuspended` | Users → person → Suspend / Lift |
 | Plan / teacher by hand | `users.write` (owner, admin) | — | — | reason required | `profile.*` + reason | Users → person |
 | Gifts, coin packs, plans | see `config.read`; change `config.write` (owner, admin) | everything (shared tables + `app_config`) | — (needs the app to send gifts first) | — | `gifts.*`, `coin_packs.*`, `plans.*` | Plans, gifts & coins page |
+| Email languages (EN/FR/ES) | `config.write` + fresh code to edit texts; senders as before | every text per language on the Emails page, no app update | emails sent per language (`admin_emails.lang`) | n/a | `email_text.saved` with the language | add a missing language from the editor; empty = English |
 | Reports | `moderation.read` / `moderation.act` | reasons list is fixed on the server | queue size by status | the queue itself; urgent first | `report.actioned` / `report.dismissed` | Reports page → person's page to suspend |
 | Website content | `website.read` / `edit` / `publish` / `translate` | all of it | — (visitor analytics not built) | — | `website.*`, `enquiry.*` | Website page: drafts, publish, versions, settings, pictures, enquiries |
 

@@ -2,12 +2,12 @@
 import { useState } from 'react';
 import { can, explain, rpc, type Me } from '../api';
 import { Confirm, Notice, Page, num, money, useLoad, when } from '../ui';
-import { EmailBox, SentEmails, actionEmail } from '../email';
+import { EmailBox, LANGS, SentEmails, actionEmail, langOf, lengthWords } from '../email';
 import { Icon } from '../icons';
 import { Change, actionName, cap, countryName, languageName, moveName, signInName } from '../words';
 
 type Detail = {
-  id: string; email: string | null; created_at: string; last_sign_in_at: string | null; email_confirmed: boolean; sign_in_with: string[]; banned_until: string | null; is_staff: boolean;
+  id: string; email: string | null; created_at: string; last_sign_in_at: string | null; email_confirmed: boolean; sign_in_with: string[]; banned_until: string | null; is_staff: boolean; app_lang?: string;
   profile: null | { username: string | null; display_name: string | null; country_code: string | null; city: string | null; bio: string | null; gender: string | null; plan: string;
     is_teacher: boolean; signup_done: boolean; suspended: boolean; interests: string[] | null; time_zone: string | null; age: number | null };
   languages: { code: string; kind: string; level: string | null }[];
@@ -33,6 +33,8 @@ export function UserDetail({ me, id }: { me: Me; id: string }) {
   const mayEmail = can(me, 'support.act') || can(me, 'users.write') || can(me, 'moderation.act');
   const [writing, setWriting] = useState(false); const [stamp, setStamp] = useState(0); const [tell, setTell] = useState(true);
 
+  const lang = langOf(u?.app_lang), langName = LANGS.find(([l]) => l === lang)?.[1] ?? 'English';
+
   async function run() {
     if (!ask || !u) return;
     setBusy(true); setNote(null);
@@ -45,10 +47,10 @@ export function UserDetail({ me, id }: { me: Me; id: string }) {
       if (tell && mayEmail && u.email) {
         try {
           let sent: unknown = null;
-          if (ask.kind === 'suspend') sent = await actionEmail(id, 'auto_suspended', { length: days === 'forever' ? 'until further notice' : days === '1' ? 'for 1 day' : `for ${days} days`, reason: reason.trim() });
-          else if (ask.kind === 'unsuspend') sent = await actionEmail(id, 'auto_unsuspended');
-          else if (ask.kind === 'plan') sent = await actionEmail(id, 'auto_plan', { plan: PLAN_NAMES[ask.value ?? ''] ?? ask.value ?? '' });
-          else sent = await actionEmail(id, ask.value === 'true' ? 'auto_teacher_on' : 'auto_teacher_off');
+          if (ask.kind === 'suspend') sent = await actionEmail(id, 'auto_suspended', { length: lengthWords(days, lang), reason: reason.trim() }, lang);
+          else if (ask.kind === 'unsuspend') sent = await actionEmail(id, 'auto_unsuspended', {}, lang);
+          else if (ask.kind === 'plan') sent = await actionEmail(id, 'auto_plan', { plan: PLAN_NAMES[ask.value ?? ''] ?? ask.value ?? '' }, lang);
+          else sent = await actionEmail(id, ask.value === 'true' ? 'auto_teacher_on' : 'auto_teacher_off', {}, lang);
           mail = sent ? ` An email was sent to ${u.email}.` : ' No email was sent: the automatic email for this is switched off (Emails page).';
         } catch (e) { mail = ' But the email could not be sent: ' + explain(e) + ' You can send one with “Send an email”.'; }
       }
@@ -68,10 +70,10 @@ export function UserDetail({ me, id }: { me: Me; id: string }) {
     teacher: ask?.value === 'true' ? 'You’re a TalkAmigo teacher' : 'A change to your TalkAmigo teacher status' };
   const why = (
     <>
-      <label htmlFor="why">{ask?.kind === 'suspend' ? 'Reason (the member reads this in their email)' : 'Reason (only the team sees this, in the audit log)'}</label>
+      <label htmlFor="why">{ask?.kind === 'suspend' ? `Reason (the member reads this in their email${lang === 'en' ? '' : ': write it in ' + langName})` : 'Reason (only the team sees this, in the audit log)'}</label>
       <input id="why" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} autoFocus />
       {mayEmail && (u?.email
-        ? <label className="tellbox"><input type="checkbox" checked={tell} onChange={(e) => setTell(e.target.checked)} /><span><b>Email them about this</b><span className="muted small">“{ask ? SUBJECT[ask.kind] : ''}” goes to {u.email}</span></span></label>
+        ? <label className="tellbox"><input type="checkbox" checked={tell} onChange={(e) => setTell(e.target.checked)} /><span><b>Email them about this</b><span className="muted small">“{ask ? SUBJECT[ask.kind] : ''}” goes to {u.email}{lang === 'en' ? '' : `, in ${langName} (their app language)`}</span></span></label>
         : <p className="muted small">This person has no email address, so no email will be sent.</p>)}
     </>
   );
@@ -183,7 +185,7 @@ export function UserDetail({ me, id }: { me: Me; id: string }) {
           {why}
         </Confirm>
       )}
-      {writing && u.email && <EmailBox to={{ user: id, name: p?.display_name ?? null, email: u.email, start: !p?.signup_done ? 'finish_signup' : active ? 'suspended' : undefined }}
+      {writing && u.email && <EmailBox to={{ user: id, name: p?.display_name ?? null, email: u.email, lang, start: !p?.signup_done ? 'finish_signup' : active ? 'suspended' : undefined }}
         onClose={() => setWriting(false)} onSent={(text) => { setWriting(false); setNote({ kind: 'ok', text }); setStamp((n) => n + 1); void reload(); }} />}
     </Page>
   );

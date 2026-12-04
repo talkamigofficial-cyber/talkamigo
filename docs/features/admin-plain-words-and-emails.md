@@ -46,3 +46,22 @@ Founder: "I don't need to see what you've coded… make it as simple as you can 
 - `admin/tests/e2e.mjs` (34): settings show no code, plain-word validation, search, audit wording, email writer (ready-written text, preview, blanks, what the page sends).
 - `admin/tests/live5.mjs` (22): real server function: permission, second step, fresh code, hourly limit, blanks, forged records, direct table writes, one real sample through Brevo.
 - `supabase/tests/admin_security_test.py`: the two server-only email functions are refused for everyone signed in.
+
+## Emails in English, French and Spanish (4 Dec 2026)
+
+- **The email follows the member's app language.** The app saves its language on the account at sign-up; a French member gets
+  the French words, a Spanish member the Spanish ones, everyone else English. Website enquiries follow the language of the page they wrote from.
+- **Everything around the message is translated too:** greeting ("Bonjour Amira," / "Hola, Amira:"), sign-off, button and the
+  safety footer. French always says "tu" (brand rule).
+- **Writing to someone:** the email writer shows "Language of the email" (English · Français · Español), already set to the
+  member's language. Changing it puts that language's ready-written words in the boxes.
+- **Automatic emails** (suspend, lift, plan, teacher) go out in the member's language, including "pour 7 jours" / "durante 7 días".
+  The reason typed by the team is sent as typed, so the pop-up says "write it in Français" when that applies.
+- **Emails page:** each message shows EN · FR · ES tags (green = written). The editor has a language switch; each language is
+  saved on its own, an empty version means "use English", and "Start from the English words" copies the English text in to translate.
+- **Server:** `admin_email_templates.texts` (`{"fr": {subject, body}, "es": {…}}`), `admin_email_template_save(…, p_lang)`,
+  `admin_email_start` returns the member's language, `admin_emails.lang` records it. Same permissions as before
+  (config.write + a fresh authenticator code to edit; every save in the audit log with its language).
+- **Tests:** `supabase/tests/email_languages_test.py` (21), language checks in `admin/tests/e2e.mjs` (52 in total).
+- **Migration:** `20261204000024_email_languages.sql` (applied to dev; the site already live keeps working with it).
+  The sender (`team-email`) and the new screens go live only with the founder's yes.

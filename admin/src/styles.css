@@ -198,3 +198,9 @@ table.mini { min-width: 0; width: auto; font-size: 13px; } table.mini td, table.
 .tile .tic { background: var(--tint); color: var(--brandText); }
 .quick { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 6px; margin: 0 -2px 14px; scrollbar-width: none; } .quick::-webkit-scrollbar { display: none; }
 .quickbtn { display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 8px 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-weight: 700; font-size: 13.5px; text-decoration: none; white-space: nowrap; box-shadow: var(--shadow); transition: transform .15s var(--ease), border-color .15s; } .quickbtn:hover { border-color: var(--brand); transform: translateY(-1px); } .quickbtn:active { transform: scale(.97); } .quickbtn .tic { width: 30px; height: 30px; border-radius: 9px; margin: 0; }
+
+/* email languages */
+.langseg{display:flex;gap:4px;flex-wrap:wrap}
+.langseg button{flex:1;min-width:92px}
+.langs{display:inline-flex;gap:4px;margin-right:8px;vertical-align:middle}
+.langs .pill{font-size:10.5px;padding:1px 6px}

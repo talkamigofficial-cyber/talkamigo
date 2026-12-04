@@ -7,16 +7,17 @@ import { createPortal } from 'react-dom';
 import { can, explain, rpc, type Me } from '../api';
 import { Confirm, Notice, Page, useLoad, when } from '../ui';
 import { Icon } from '../icons';
-import { Preview } from '../email';
+import { LANGS, Preview, langOf, type Lang, type Texts } from '../email';
 
-type Tpl = { key: string; name: string; about: string; subject: string; body: string; button_label: string | null; active: boolean; auto: boolean; updated_at: string };
-type Sent = { id: string; at: string; to_email: string; to_user: string | null; to_name: string | null; subject: string; body: string; status: string; error: string | null; about: string; auto: boolean; by_name: string | null; website_reply: boolean };
+type Tpl = { key: string; name: string; about: string; subject: string; body: string; button_label: string | null; active: boolean; auto: boolean; updated_at: string; texts?: Texts };
+type Sent = { lang?: string; id: string; at: string; to_email: string; to_user: string | null; to_name: string | null; subject: string; body: string; status: string; error: string | null; about: string; auto: boolean; by_name: string | null; website_reply: boolean };
 const STATUS: Record<string, [string, string]> = { sent: ['Sent', 'ok'], failed: ['Not sent', ''], test: ['Test', 'grey'] };
 // What the automatic emails fill in by themselves, and an example for the preview.
 const FILLS: Record<string, [string, string]> = { length: ['how long the suspension lasts', 'for 7 days'], reason: ['the reason the team member typed', 'Repeated insults in a talk room.'], plan: ['the new plan', 'Plus'] };
+const FILLS_IN: Record<string, Record<string, string>> = { fr: { length: 'pour 7 jours', reason: 'Insultes répétées dans un salon de parole.' }, es: { length: 'durante 7 días', reason: 'Insultos repetidos en una sala de charla.' } };
 const NICE: Record<string, string> = { length: 'how long', reason: 'the reason', plan: 'the new plan' };
 const shown = (t: string) => t.split(/(\{\w+\})/).map((part, i) => { const k = part.slice(1, -1); return /^\{\w+\}$/.test(part) && NICE[k] ? <mark key={i}>{NICE[k]}</mark> : part; });
-const example = (t: string) => t.replace(/\{(\w+)\}/g, (m, k: string) => FILLS[k]?.[1] ?? m);
+const example = (t: string, lang: Lang = 'en') => t.replace(/\{(\w+)\}/g, (m, k: string) => FILLS_IN[lang]?.[k] ?? FILLS[k]?.[1] ?? m);
 
 export function Emails({ me }: { me: Me }) {
   const [tab, setTab] = useState<'sent' | 'ready' | 'auto'>('sent');
@@ -65,7 +66,7 @@ function SentList() {
             <div className="mailscroll">
               {open.status === 'failed' && <Notice>This email was not sent. {open.error}</Notice>}
               {open.status === 'test' && <Notice kind="info">{open.error ?? 'Test: recorded, not sent.'}</Notice>}
-              <Preview name={open.to_name ?? 'there'} subject={open.subject} message={open.body} button={null} />
+              <Preview name={open.to_name} subject={open.subject} message={open.body} button={null} lang={langOf(open.lang)} />
             </div>
           </div>
         </div>, document.body)}
@@ -107,7 +108,7 @@ function Texts({ auto, mayEdit }: { auto: boolean; mayEdit: boolean }) {
             <p className="textsubject">{t.subject}</p>
             <p className="textbody">{shown(t.body)}</p>
             <div className="textfoot">
-              <span className="muted small grow">{t.button_label ? `With an “${t.button_label}” button · ` : ''}Changed {when(t.updated_at)}</span>
+              <span className="muted small grow">{t.key !== 'blank' && <span className="langs">{LANGS.map(([l, n]) => <span key={l} className={'pill ' + (l === 'en' || t.texts?.[l] ? 'ok' : 'grey')} title={l === 'en' || t.texts?.[l] ? n + ': written' : n + ': not written yet, members get the English words'}>{l.toUpperCase()}</span>)}</span>}{t.button_label ? `With an “${t.button_label}” button · ` : ''}Changed {when(t.updated_at)}</span>
               {mayEdit && t.key.startsWith('custom_') && <button className="btn small" onClick={() => setGone(t)}>Remove</button>}
               {mayEdit && <button className="btn small" onClick={() => setEdit(t)}><Icon name="edit" size={14} />Edit</button>}
             </div>
@@ -123,14 +124,28 @@ function Texts({ auto, mayEdit }: { auto: boolean; mayEdit: boolean }) {
 }
 
 function TextEditor({ t, onClose, onSaved }: { t: Tpl | null; onClose: () => void; onSaved: (text: string) => void }) {
-  const [name, setName] = useState(t?.name ?? ''); const [about, setAbout] = useState(t?.about ?? ''); const [subject, setSubject] = useState(t?.subject ?? ''); const [body, setBody] = useState(t?.body ?? '');
+  const [name, setName] = useState(t?.name ?? ''); const [about, setAbout] = useState(t?.about ?? '');
+  // one draft per language; English is the original, French and Spanish are optional (members fall back to English)
+  const [lang, setLang] = useState<Lang>('en');
+  const start = (l: Lang) => (l === 'en' ? { subject: t?.subject ?? '', body: t?.body ?? '' } : t?.texts?.[l] ?? { subject: '', body: '' });
+  const [drafts, setDrafts] = useState<Record<Lang, { subject: string; body: string }>>({ en: start('en'), fr: start('fr'), es: start('es') });
+  const { subject, body } = drafts[lang];
+  const setSubject = (v: string) => setDrafts((d) => ({ ...d, [lang]: { ...d[lang], subject: v } })), setBody = (v: string) => setDrafts((d) => ({ ...d, [lang]: { ...d[lang], body: v } }));
+  const changed = (l: Lang) => drafts[l].subject.trim() !== start(l).subject.trim() || drafts[l].body.trim() !== start(l).body.trim();
+  const emptyOther = lang !== 'en' && !subject.trim() && !body.trim();
   const [button, setButton] = useState(!!t?.button_label); const [busy, setBusy] = useState(false); const [problem, setProblem] = useState(''); const [tab, setTab] = useState<'write' | 'look'>('write');
   const auto = !!t?.auto;
   const used = Object.keys(FILLS).filter((k) => (t?.subject + ' ' + t?.body).includes('{' + k + '}'));
-  const lost = used.filter((k) => !(subject + ' ' + body).includes('{' + k + '}'));
-  const why = name.trim().length < 3 ? 'Give it a name.' : subject.trim().length < 3 ? 'Add a subject.' : body.trim().length < 10 ? 'Write the message.' : auto && /\[[^\]]*\]/.test(subject + body) ? 'An automatic email can’t have [square brackets]: nobody is there to fill them in.' : '';
+  const lost = emptyOther ? [] : used.filter((k) => !(subject + ' ' + body).includes('{' + k + '}'));
+  const bad = (l: Lang): string => { const d = drafts[l]; if (l !== 'en' && !d.subject.trim() && !d.body.trim()) return ''; const n = l === 'en' ? '' : ` (${LANGS.find(([x]) => x === l)?.[1]})`;
+    return d.subject.trim().length < 3 ? 'Add a subject' + n + '.' : d.body.trim().length < 10 ? 'Write the message' + n + '.' : auto && /\[[^\]]*\]/.test(d.subject + d.body) ? 'An automatic email can’t have [square brackets]' + n + ': nobody is there to fill them in.' : ''; };
+  const why = name.trim().length < 3 ? 'Give it a name.' : bad('en') || bad('fr') || bad('es');
   async function save() { setBusy(true); setProblem('');
-    try { await rpc('admin_email_template_save', { p_key: t?.key ?? null, p_name: name, p_about: about, p_subject: subject, p_body: body, p_button: button, p_active: t?.active ?? true }); onSaved(`Saved “${name.trim()}”. The change is in the audit log.`); }
+    try { // English (and the name, hint and button) only when something there changed; then each other language that changed
+      const base = !t || changed('en') || name.trim() !== t.name || about.trim() !== (t.about ?? '') || button !== !!t.button_label;
+      const key = base ? await rpc<string>('admin_email_template_save', { p_key: t?.key ?? null, p_name: name, p_about: about, p_subject: drafts.en.subject, p_body: drafts.en.body, p_button: button, p_active: t?.active ?? true }) : t.key;
+      for (const l of ['fr', 'es'] as Lang[]) if (changed(l)) await rpc('admin_email_template_save', { p_key: key, p_name: name, p_about: about, p_subject: drafts[l].subject, p_body: drafts[l].body, p_button: button, p_active: t?.active ?? true, p_lang: l });
+      onSaved(`Saved “${name.trim()}”. The change is in the audit log.`); }
     catch (e) { setProblem(explain(e)); } setBusy(false); }
   return createPortal(
     <div className="veil sheet" onClick={() => !busy && onClose()}>
@@ -147,6 +162,12 @@ function TextEditor({ t, onClose, onSaved }: { t: Tpl | null; onClose: () => voi
             <div className="mailform">
               {!auto && <><label htmlFor="t-name">Name in the list</label><input id="t-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="For example: Refund answer" />
                 <label htmlFor="t-about">When to use it (a short hint for the team)</label><input id="t-about" value={about} maxLength={160} onChange={(e) => setAbout(e.target.value)} /></>}
+              <label id="t-lang-label">Language</label>
+              <div className="seg langseg" role="group" aria-labelledby="t-lang-label">
+                {LANGS.map(([l, n]) => <button type="button" key={l} aria-pressed={lang === l} onClick={() => setLang(l)}>{n}{l !== 'en' && !drafts[l].subject.trim() && !drafts[l].body.trim() ? ' · empty' : ''}</button>)}
+              </div>
+              <p className="muted small">{lang === 'en' ? 'English is the original. Members whose app is in French or Spanish get that version when it is written.' : emptyOther ? `No ${LANGS.find(([l]) => l === lang)?.[1]} version yet: these members get the English words. Write one here, or leave it empty.` : `Sent to members whose app is in ${LANGS.find(([l]) => l === lang)?.[1]}. Empty both boxes to go back to English for them.`}</p>
+              {emptyOther && <button type="button" className="btn small" onClick={() => setDrafts((d) => ({ ...d, [lang]: { ...d.en } }))}>Start from the English words</button>}
               <label htmlFor="t-subject">Subject</label><input id="t-subject" value={subject} maxLength={150} onChange={(e) => setSubject(e.target.value)} />
               <label htmlFor="t-body">Message</label><textarea id="t-body" rows={9} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} />
               {auto
@@ -155,7 +176,7 @@ function TextEditor({ t, onClose, onSaved }: { t: Tpl | null; onClose: () => voi
               <label className="tellbox"><input type="checkbox" checked={button} onChange={(e) => setButton(e.target.checked)} /><span><b>Show an “Open TalkAmigo” button</b><span className="muted small">A red button that opens the app.</span></span></label>
             </div>
             <div className="maillook"><p className="muted small mailcap">{auto ? 'Preview with example details' : 'Preview'}</p>
-              <Preview name="Amira" subject={auto ? example(subject) : subject} message={auto ? example(body) : body} button={button ? 'Open TalkAmigo' : null} /></div>
+              <Preview name="Amira" subject={auto ? example(emptyOther ? drafts.en.subject : subject, lang) : emptyOther ? drafts.en.subject : subject} message={auto ? example(emptyOther ? drafts.en.body : body, lang) : emptyOther ? drafts.en.body : body} button={button ? 'Open TalkAmigo' : null} lang={emptyOther ? 'en' : lang} /></div>
           </div>
         </div>
         <footer className="mailbar">
