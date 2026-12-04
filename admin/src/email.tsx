@@ -10,7 +10,7 @@ type Template = { key: string; name: string; about: string; subject: string; bod
 export type EmailTo = { user?: string; enquiry?: string; name: string | null; email: string; start?: string };
 
 // Same layout as the real email (supabase/functions/team-email). Change both together.
-function Preview({ name, subject, message, button }: { name: string; subject: string; message: string; button: string | null }) {
+export function Preview({ name, subject, message, button }: { name: string; subject: string; message: string; button: string | null }) {
   const blank = (t: string) => t.split(/(\[[^\]]*\])/).map((part, i) => (/^\[.*\]$/.test(part) ? <mark key={i}>{part}</mark> : part));
   return (
     <div className="mail" aria-label="How the email will look">
@@ -106,7 +106,7 @@ export async function actionEmail(user: string, key: string, fill: Record<string
   const { data, error } = await supabase.from('admin_email_templates').select('key,subject,body,auto').eq('active', true).order('sort');
   if (error) throw error;
   const t = (data as { key: string; subject: string; body: string }[]).find((x) => x.key === key);
-  if (!t) throw new Error('bad_template');
+  if (!t) return null;   // switched off on the Emails page: this action does not email
   const put = (s: string) => s.replace(/\{(\w+)\}/g, (_, k: string) => (fill[k] ?? '').replace(/\[/g, '(').replace(/\]/g, ')'));
   return teamEmail({ to_user: user, template: key, subject: put(t.subject), message: put(t.body) });
 }

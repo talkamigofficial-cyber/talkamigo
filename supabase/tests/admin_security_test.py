@@ -75,7 +75,7 @@ t('moderator, support, editor, translator and analyst cannot see money', all('mo
 
 # 5. sensitive actions need a fresh authenticator code, even for the owner
 sens = [f for f in fns if f['fresh']]
-t('sensitive actions are marked', {f['n'] for f in sens} == {'admin_cashout_decline', 'admin_catalog_save', 'admin_config_set', 'admin_staff_save', 'admin_two_step_reset', 'admin_user_set'}, [f['n'] for f in sens])
+t('sensitive actions are marked', {f['n'] for f in sens} == {'admin_cashout_decline', 'admin_catalog_save', 'admin_config_set', 'admin_email_template_remove', 'admin_email_template_save', 'admin_staff_save', 'admin_two_step_reset', 'admin_user_set'}, [f['n'] for f in sens])
 for f in sens:
     res = as_user(IDS['owner'], call(f), code_age=3600)
     t(f"old code refused: {f['n']}", refused(res) and 'fresh_code_needed' in why(res), res)

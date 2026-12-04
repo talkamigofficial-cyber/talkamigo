@@ -1,4 +1,5 @@
 import { can, rpc, type Me } from '../api';
+import { planName } from '../words';
 import { Notice, Page, num, useLoad } from '../ui';
 import { Icon } from '../icons';
 import { ChartCard, Donut, LineChart } from '../charts';
@@ -33,12 +34,17 @@ export function Overview({ me }: { me: Me }) {
     ['Team members', data?.team, 'People with access to this site', 'shield'],
   ];
   if (can(me, 'money.read')) tiles.push(['Cash-outs waiting', data?.cashouts_waiting, 'Requested, in review or being sent', 'wallet']);
+  const QUICK: [string, string, string, string | null][] = [['#/users', 'Find a member', 'users', 'users.read'], ['#/emails', 'Emails', 'mail', 'users.read'], ['#/money', 'Cash-outs and money', 'wallet', 'money.read'],
+    ['#/catalogue', 'Prices, gifts and plans', 'gift', 'config.read'], ['#/settings', 'App settings', 'sliders', 'config.read'], ['#/reports', 'Reports', 'flag', 'moderation.read']];
   const days = trend.data ? [...trend.data.per_day].reverse() : [];
   const TODO_ICON: Record<string, string> = { '#/reports': 'flag', '#/money': 'wallet', '#/website': 'globe' };
   return (
-    <Page title="Overview" about="Live numbers from the TalkAmigo backend.">
+    <Page title="Overview" about="How TalkAmigo is doing right now, and what is waiting for you.">
       {error && <Notice>{error}</Notice>}
       {data?.test_payments_on && <Notice kind="info">Test payments are switched on: lesson sales and payouts use fake money.</Notice>}
+      <div className="quick" aria-label="Shortcuts">
+        {QUICK.filter(([, , , perm]) => !perm || can(me, perm)).map(([href, label, icon]) => <a className="quickbtn" href={href} key={href}><span className="tic red"><Icon name={icon} /></span>{label}</a>)}
+      </div>
       <div className="tiles" aria-busy={loading}>
         {tiles.map(([label, n, about, icon]) => (
           <div className="tile" key={label} title={about}><span className="tic"><Icon name={icon} /></span><span className="num">{loading ? '…' : n ?? '—'}</span><span className="muted">{label}</span></div>
@@ -50,7 +56,7 @@ export function Overview({ me }: { me: Me }) {
             <LineChart labels={days.map((d) => day(d.day))} series={[{ key: 'a', label: 'New accounts', values: days.map((d) => d.accounts) }, { key: 'f', label: 'Finished sign-up', values: days.map((d) => d.finished) }]} />
           </ChartCard>
           <ChartCard title="Members by plan" about="Everyone who finished sign-up.">
-            {trend.data.plans.length ? <Donut totalLabel="members" parts={trend.data.plans.map((p) => ({ label: p.plan ?? '—', n: p.n }))} /> : <p className="muted">No members yet.</p>}
+            {trend.data.plans.length ? <Donut totalLabel="members" parts={trend.data.plans.map((p) => ({ label: planName(p.plan), n: p.n }))} /> : <p className="muted">No members yet.</p>}
           </ChartCard>
         </div>
       )}

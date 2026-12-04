@@ -1,4 +1,5 @@
 // Growth numbers. Counts only (no names). Team accounts are left out.
+import { planName, signInName } from '../words';
 import { rpc } from '../api';
 import { Notice, Page, num, useLoad } from '../ui';
 import { Icon } from '../icons';
@@ -38,7 +39,7 @@ export function Analytics() {
             series={[{ key: 'a', label: 'New accounts', values: [...data.per_day].reverse().map((d) => d.accounts) }, { key: 'f', label: 'Finished sign-up', values: [...data.per_day].reverse().map((d) => d.finished) }]} />
         </ChartCard>
         <ChartCard title="Members by plan" about="Everyone who finished sign-up.">
-          {data.plans.length ? <Donut totalLabel="members" parts={data.plans.map((p) => ({ label: p.plan ?? '—', n: p.n }))} /> : <p className="muted">No members yet.</p>}
+          {data.plans.length ? <Donut totalLabel="members" parts={data.plans.map((p) => ({ label: planName(p.plan), n: p.n }))} /> : <p className="muted">No members yet.</p>}
         </ChartCard>
       </div>
       <ChartCard title="Where people stop" about="Each step of sign-up, as a share of everyone who started.">
@@ -56,7 +57,7 @@ export function Analytics() {
         <Counts title="Countries" rows={data.countries} label={(c) => safe(names, c.code)} />
         <Counts slot={2} title="Learning" rows={data.learning} label={(c) => safe(langs, c.code)} />
         <Counts slot={3} title="Speaks natively" rows={data.speaks} label={(c) => safe(langs, c.code)} />
-                <Counts title="Signs in with" rows={data.sign_in} label={(c) => c.method ?? '—'} />
+                <Counts title="Signs in with" rows={data.sign_in} label={(c) => signInName(c.method)} />
       </div>
       <p className="muted small">Not measured yet: what people do inside the app (rooms, Flicks, chats, gifts), store revenue and website visitors. Those need the real app features and an analytics service (PostHog is the plan).</p>
     </Page>

@@ -13,6 +13,7 @@ import { Catalogue } from './pages/Catalogue';
 import { Reports } from './pages/Reports';
 import { Website } from './pages/Website';
 import { Analytics } from './pages/Analytics';
+import { Emails } from './pages/Emails';
 import { Settings } from './pages/Settings';
 import { Team } from './pages/Team';
 import { Audit } from './pages/Audit';
@@ -24,6 +25,7 @@ const PAGES = [
   { path: '', label: 'Overview', group: '', icon: 'home', perm: null, el: (me: Me) => <Overview me={me} /> },
   { path: 'users', label: 'Users', group: 'People', icon: 'users', perm: 'users.read', el: () => <Users /> },
   { path: 'reports', label: 'Reports', group: 'People', icon: 'flag', perm: 'moderation.read', el: (me: Me) => <Reports me={me} /> },
+  { path: 'emails', label: 'Emails', group: 'People', icon: 'mail', perm: 'users.read', el: (me: Me) => <Emails me={me} /> },
   { path: 'money', label: 'Money', group: 'Money', icon: 'wallet', perm: 'money.read', el: (me: Me) => <Money me={me} /> },
   { path: 'catalogue', label: 'Plans, gifts & coins', group: 'Money', icon: 'gift', perm: 'config.read', el: (me: Me) => <Catalogue me={me} /> },
   { path: 'analytics', label: 'Analytics', group: 'Growth', icon: 'chart', perm: 'analytics.read', el: () => <Analytics /> },

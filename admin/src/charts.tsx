@@ -1,5 +1,5 @@
 // Charts for the admin site. Plain SVG, no library. They only draw what the backend returned: no sample numbers.
-// Colours: chart series use their own blue / aqua / violet (brand red stays for actions). Every chart has a table nearby.
+// Colours (founder, 4 Dec 2026): TalkAmigo's own: brand red first, near-black second, coral third. Every chart has a table nearby.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { num } from './ui';
 

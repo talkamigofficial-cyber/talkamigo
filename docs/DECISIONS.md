@@ -265,3 +265,7 @@ Date · decision · why. Newest at the bottom.
 - Who may email members: roles with `support.act`, `users.write` or `moderation.act`, with a fresh authenticator code, at most 30 an hour each (`admin_emails_per_hour`). The button link on an email comes from the template, never from the sender.
 - One member at a time only. Mass emails are not built (needs consent and unsubscribe first).
 - 3 Dec: suspending, lifting a suspension, changing a plan and changing teacher status email the member automatically (ticked by default, can be unticked per action). Only the suspension reason goes to the member; other reasons stay in the audit log.
+
+## 4 Dec 2026 — Emails page, TalkAmigo colours in the admin
+- The team controls all member emails from one Emails page: read what was sent, edit the ready-written and automatic messages, switch each automatic email on or off. Editing = owner/admin with a fresh code, audited.
+- Admin charts now use TalkAmigo's own colours (red, near-black, coral) instead of blue/green/violet (founder's request; replaces the 2 Dec choice to keep red for actions only inside charts).

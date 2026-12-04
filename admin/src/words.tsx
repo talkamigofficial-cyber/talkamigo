@@ -1,6 +1,6 @@
 // Plain words for things the database stores as short codes: what happened (audit log), and what a role may do.
 // Nothing here is shown as code: an unknown code is turned into ordinary words ("cash_outs.status" → "Cash outs: status").
-import { money } from './ui';
+import { money, when } from './ui';
 import { settingLabel, settingSay } from './pages/Settings';
 
 type J = Record<string, unknown> | null | undefined;
@@ -12,7 +12,7 @@ const ACTIONS: Record<string, string> = {
   'user.plan': 'Changed plan', 'user.is_teacher': 'Changed teacher status', 'cash_outs.created': 'Cash-out requested', 'cash_outs.status': 'Cash-out moved on', 'teacher_payouts.created': 'Teacher payout started',
   'teacher_payouts.status': 'Teacher payout moved on', 'website.created': 'Created website content', 'website.saved': 'Saved a website draft', 'website.published': 'Published on the website',
   'website.unpublished': 'Took down from the website', 'website.archived': 'Archived website content', 'website.publish_scheduled': 'Published at its planned time', 'website.settings': 'Changed website settings',
-  'enquiry.answered': 'Marked a message answered', 'enquiry.closed': 'Closed a message', 'enquiry.new': 'Reopened a message', 'email.sent': 'Sent an email', 'email.failed': 'Email could not be sent', 'email.test': 'Email test (not sent)',
+  'enquiry.answered': 'Marked a message answered', 'enquiry.closed': 'Closed a message', 'enquiry.new': 'Reopened a message', 'email.sent': 'Sent an email', 'email.failed': 'Email could not be sent', 'email.test': 'Email to a test person (not sent)', 'email_text.saved': 'Changed an email text', 'email_text.removed': 'Removed an email text',
   'report.resolved': 'Dealt with a report', 'report.dismissed': 'Dismissed a report', 'report.reviewing': 'Started reviewing a report', 'report.open': 'Reopened a report',
 };
 const VALUES: Record<string, string> = { review: 'Waiting for review', sending: 'Being sent', sent: 'Sent', paid: 'Paid', failed: 'Failed', cancelled: 'Cancelled', declined: 'Declined', standard: 'Standard', plus: 'Plus', infinity: 'Infinity',
@@ -20,7 +20,7 @@ const VALUES: Record<string, string> = { review: 'Waiting for review', sending: 
   totp: 'Authenticator app', verified: 'Ready', unverified: 'Not finished', aal1: 'Email code only', aal2: 'Email code + app code', true: 'Yes', false: 'No' };
 const FIELDS: Record<string, string> = { status: 'Status', role: 'Role', active: 'Active', plan: 'Plan', is_teacher: 'Teacher', failure: 'Problem', reason: 'Reason', until: 'Until', days: 'Days', note: 'Note', type: 'Kind',
   ip: 'Internet address', level: 'Sign-in level', device: 'Device', subject: 'Subject', about: 'About', title: 'Title', slug: 'Page address', kind: 'Kind', coins: 'Coins', price: 'Price', name: 'Name', value: 'Value' };
-const HIDE = new Set(['email_id', 'currency', 'id']);
+const HIDE = new Set(['email_id', 'currency', 'id', 'about']);
 const words = (code: string) => { const t = code.replace(/[._]+/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 export const actionName = (a: string) => ACTIONS[a] ?? words(a.replace('.', ': '));
@@ -34,7 +34,7 @@ function value(k: string, v: unknown, all: Record<string, unknown>): string {
   if (k === 'amount_minor') return money(Number(v), String(all.currency ?? 'eur'));
   if (k === 'device') return device(String(v));
   if (typeof v === 'boolean') return v ? 'Yes' : 'No';
-  if (typeof v === 'string') return VALUES[v] ?? v;
+  if (typeof v === 'string') return VALUES[v] ?? (/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v) ? when(v) : v);
   if (typeof v === 'number') return v.toLocaleString();
   return Array.isArray(v) ? v.map((x) => value('', x, all)).join(', ') : Object.entries(v as object).map(([a, b]) => `${FIELDS[a] ?? words(a)} ${value(a, b, v as Record<string, unknown>)}`).join(', ');
 }
@@ -79,3 +79,16 @@ export function Facts({ data }: { data: unknown }) {
   if (typeof data !== 'object') return <span>{String(data)}</span>;
   return <dl className="facts">{pairs(data as J).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
+
+// People-facing names for stored codes.
+let regionNames: Intl.DisplayNames | null = null, langNames: Intl.DisplayNames | null = null;
+try { regionNames = new Intl.DisplayNames(undefined, { type: 'region' }); langNames = new Intl.DisplayNames(undefined, { type: 'language' }); } catch { /* older browser: codes are shown */ }
+export const countryName = (c?: string | null) => { try { return (c && regionNames?.of(c.toUpperCase())) || c || '—'; } catch { return c ?? '—'; } };
+export const languageName = (c?: string | null) => { try { const n = c && langNames?.of(c); return n ? n.charAt(0).toUpperCase() + n.slice(1) : c ?? '—'; } catch { return c ?? '—'; } };
+export const planName = (p?: string | null) => ({ standard: 'Standard (free)', plus: 'Plus', infinity: 'Infinity' } as Record<string, string>)[p ?? ''] ?? p ?? '—';
+export const cap = (t?: string | null) => (t ? t.charAt(0).toUpperCase() + t.slice(1).replace(/_/g, ' ') : '—');
+const MOVES: Record<string, string> = { purchase: 'Bought coins', gift_sent: 'Sent a gift', gift_received: 'Received a gift', diamond_to_coin: 'Turned Diamonds into Coins', cashout: 'Asked for a cash-out', cashout_return: 'Cash-out cancelled: Diamonds returned',
+  refund_clawback: 'Refund: taken back', admin_adjust: 'Adjusted by the team', boost: 'Paid for a boost', frame: 'Bought a profile frame', tour_bonus: 'Welcome tour bonus', lesson_sale: 'Lesson sale', teacher_payout: 'Teacher payout' };
+export const moveName = (k: string) => MOVES[k] ?? cap(k);
+export const signInName = (m?: string | null) => ({ email: 'Email code', google: 'Google', apple: 'Apple', phone: 'Phone number' } as Record<string, string>)[m ?? ''] ?? cap(m);
+export const PERIODS: Record<string, string> = { week: 'a week', month: 'a month', year: 'a year', once: 'once (lifetime)', weekly: 'a week', monthly: 'a month', yearly: 'a year', lifetime: 'once (lifetime)' };

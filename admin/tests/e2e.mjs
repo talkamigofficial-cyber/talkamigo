@@ -108,7 +108,7 @@ try {
   await o.page.waitForSelector('.tile .num');
   await o.page.waitForFunction(() => ![...document.querySelectorAll('.num')].some((n) => n.textContent === '…'));
   const nav = await o.page.$$eval('nav a', (a) => a.map((x) => x.textContent));
-  t('owner sees every section', nav.join() === 'Overview,Users,Reports,Money,Plans, gifts & coins,Analytics,Website,App settings,Team & roles,Audit log,My security', nav);
+  t('owner sees every section', nav.join() === 'Overview,Users,Reports,Emails,Money,Plans, gifts & coins,Analytics,Website,App settings,Team & roles,Audit log,My security', nav);
   const nums = await o.page.$$eval('.num', (n) => n.map((x) => x.textContent));
   t('overview shows real numbers', nums.length >= 7 && nums.every((n) => /^\d+$/.test(n)), nums);
   t('sign-in written to the audit log', q(`select count(*) as n from admin_audit_log where action='admin.sign_in' and target='${P.owner[1]}'`)[0].n === 1);
@@ -136,6 +136,27 @@ try {
   await shot(o.page, '2b-email'); if (process.env.SHOTS) await o.page.screenshot({ path: `${process.env.SHOTS}/2c-email-view.png` });
   await o.page.click('button:has-text("Send email")'); await o.page.waitForSelector('.notice.ok');
   t('page sends who and what, never an address', SENT.length === 1 && SENT[0].to_user === P.finance[0] && SENT[0].template === 'warning' && !JSON.stringify(SENT[0]).includes('@'), JSON.stringify(SENT));
+
+  // Emails page: what was sent, the ready-written messages, and the automatic emails with their on/off switches
+  await o.page.click('nav a[href="#/emails"]'); await o.page.waitForSelector('.page h1:has-text("Emails")'); await o.page.waitForSelector('tbody tr');
+  await o.page.click('[role=tab]:has-text("Ready-written")'); await o.page.waitForSelector('.textcard');
+  const cards = await o.page.$$eval('.textcard h2', (h) => h.map((x) => x.textContent));
+  t('ready-written messages are listed by name, no codes', cards.includes('Community guidelines warning') && !cards.some((c) => /_/.test(c)) && !cards.some((c) => c.startsWith('Sent when')), cards);
+  await o.page.click('.textcard:has-text("Answer a question") >> text=Edit'); await o.page.waitForSelector('#t-subject');
+  const oldSubject = await o.page.inputValue('#t-subject');
+  await o.page.fill('#t-subject', 'Your question to TalkAmigo (e2e)'); await o.page.waitForFunction(() => document.querySelector('.mailcard').textContent.includes('(e2e)'));
+  await o.page.click('.mailbar >> text=Save'); await o.page.waitForSelector('.notice.ok');
+  t('editing a message saves it on the server', q("select subject from admin_email_templates where key='reply'")[0].subject === 'Your question to TalkAmigo (e2e)');
+  q(`update admin_email_templates set subject='${oldSubject.replace(/'/g, "''")}' where key='reply'`);
+  await o.page.click('[role=tab]:has-text("Automatic")'); await o.page.waitForSelector('.textcard:has-text("Sent when the team changes a plan")');
+  t('five automatic emails, each with a switch', (await o.page.locator('.textcard .switch.on').count()) === 5);
+  await o.page.click('.textcard:has-text("Sent when the team changes a plan") .switch'); await o.page.waitForSelector('.notice.ok');
+  t('an automatic email can be switched off', q("select active from admin_email_templates where key='auto_plan'")[0].active === false);
+  await o.page.click('.textcard:has-text("Sent when the team changes a plan") .switch'); await o.page.waitForFunction(() => document.querySelectorAll('.textcard .switch.on').length === 5);
+  t('and back on', q("select active from admin_email_templates where key='auto_plan'")[0].active === true);
+  await o.page.click('.textcard:has-text("Sent when an account is suspended") >> text=Edit'); await o.page.waitForSelector('.fills');
+  t('automatic email shows what is filled in, with an example', (await o.page.textContent('.fills')).includes('how long the suspension lasts') && (await o.page.textContent('.mailcard')).includes('for 7 days'));
+  await shot(o.page, '2d-emails-auto-edit'); await o.page.click('.mailhead .iconbtn'); await shot(o.page, '2d-emails-auto');
 
   await o.page.click('nav >> text=App settings'); await o.page.waitForSelector('text=Cash-outs allowed per month');
   const row = o.page.locator('.setting', { hasText: 'Cash-outs allowed per month' });
@@ -179,7 +200,7 @@ try {
   const f = await person(browser, 'finance');
   await f.signIn(); await f.page.waitForSelector('.tile');
   const fnav = await f.page.$$eval('nav a', (a) => a.map((x) => x.textContent));
-  t('finance sees only its sections', fnav.join() === 'Overview,Users,Money,Analytics,Audit log,My security', fnav);
+  t('finance sees only its sections', fnav.join() === 'Overview,Users,Emails,Money,Analytics,Audit log,My security', fnav);
   await f.page.goto(BASE + '/#/team'); await f.page.waitForSelector('text=Page not found');
   t('finance cannot open Team by typing its address', true);
   const direct = await f.page.evaluate(async () => {

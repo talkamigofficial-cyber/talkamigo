@@ -49,7 +49,7 @@ try {
   await f.locator('input').nth(3).fill('44'); await f.locator('button.primary').click(); await page.waitForSelector('td:has-text("Live gift")');
   t('new gift saved to the shared list', q(`select coins from gifts where key='zz_live_gift'`)[0].coins === 44); await shot('catalogue-gifts');
   await page.click('[role=tab]:has-text("Coin packs")'); await page.waitForSelector('text=coins_6500');
-  await page.click('[role=tab]:has-text("Plans")'); await page.waitForSelector('text=plus_monthly'); t('coin packs and plans load', true); await shot('catalogue-plans');
+  await page.click('[role=tab]:has-text("Plans")'); await page.waitForSelector('text=a month'); t('coin packs and plans load', true); await shot('catalogue-plans');
 
   await page.click('nav >> text=Reports'); await page.waitForSelector('td:has-text("Live Reported")');
   t('report is in the queue, marked urgent', (await page.textContent('tbody tr')).includes('Urgent')); await shot('reports');

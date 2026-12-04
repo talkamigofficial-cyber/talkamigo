@@ -24,8 +24,21 @@ Founder: "I don't need to see what you've coded… make it as simple as you can 
 - Only the **suspension reason** is sent to the member (they must be told why, and can appeal by replying). Reasons typed for plan and teacher changes stay inside the team, in the audit log; the label under the box says which is which.
 - The action is saved first. If the email then fails, the page says so and the team can send one by hand. Same server rules and record as every other email.
 
+## Emails page (4 Dec, founder: "we have to be able to control everything")
+- New **Emails** page in the menu (People). Three tabs:
+  - **Sent**: every email that went out, newest first, with search (name, address, subject). Click a row to read it as the member saw it.
+  - **Ready-written messages**: the messages the team starts from. Edit the name, hint, subject, message and the "Open TalkAmigo" button; switch one off; add new ones; remove ones the team added.
+  - **Automatic emails**: the five emails sent by the account buttons. A red switch turns each one on or off; Edit changes the words, with a preview using example details. Switched off = that button no longer emails, and the page says so.
+- Editing needs the settings permission (`config.write`: owner, admin) and a fresh authenticator code, and is written to the audit log (`email_text.saved`, `email_text.removed`). Other roles read only. The button on an email can only be "Open TalkAmigo" (no free links).
+- Server: `admin_email_template_save`, `admin_email_template_remove`, `admin_email_templates_all`, `admin_emails_list` (migration `20261204000023_email_control.sql`).
+
+## Plain words, second pass (4 Dec)
+- Member page: country and language names instead of codes, ledger lines as sentences ("Received a gift"), dates instead of raw timestamps, no long reference numbers.
+- Gifts, coin packs and plans: no code names; prices read "€9.99 a month".
+- Charts use TalkAmigo's colours (red, near-black, coral); number tiles have soft red icon squares; Overview has a row of shortcuts.
+
 ## Not done yet
-- The ready-written messages are in English only and can't yet be edited from the admin site (they are database rows, so no app or site update is needed to change them).
+- The ready-written messages are in English only.
 - Emails to many people at once (announcements) are not built on purpose: that needs unsubscribe handling and consent.
 - Replies from members arrive in the sender inbox, not in the admin site.
 

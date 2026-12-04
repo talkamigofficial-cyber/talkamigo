@@ -61,7 +61,7 @@ try {
   await page.click('nav >> text=Users'); await page.fill('input[type=search]', 'live2_user'); await page.waitForSelector('tbody a:has-text("Live Two")');
   await page.click('tbody a:has-text("Live Two")'); await page.waitForSelector('h2:has-text("Suspensions")');
   const d = await page.textContent('main');
-  t('user page shows profile, age and money', d.includes('@live2_user') && d.includes('34') && d.includes('310') && d.includes('cashout return'), d.slice(0, 300));
+  t('user page shows profile, age and money', d.includes('@live2_user') && d.includes('34') && d.includes('310') && d.includes('Diamonds returned'), d.slice(0, 300));
   t('birthday is never shown', !d.includes('1992'));
   await page.click('text=Suspend account'); await page.fill('#why', 'Live test of suspending'); await page.click('.dialog button.danger');
   await page.waitForSelector('text=Lift suspension'); await page.waitForSelector('text=An email was sent to live2-user@admintest.invalid');

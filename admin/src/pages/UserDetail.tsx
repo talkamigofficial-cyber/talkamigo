@@ -4,7 +4,7 @@ import { can, explain, rpc, type Me } from '../api';
 import { Confirm, Notice, Page, num, money, useLoad, when } from '../ui';
 import { EmailBox, SentEmails, actionEmail } from '../email';
 import { Icon } from '../icons';
-import { Change, actionName } from '../words';
+import { Change, actionName, cap, countryName, languageName, moveName, signInName } from '../words';
 
 type Detail = {
   id: string; email: string | null; created_at: string; last_sign_in_at: string | null; email_confirmed: boolean; sign_in_with: string[]; banned_until: string | null; is_staff: boolean;
@@ -44,11 +44,12 @@ export function UserDetail({ me, id }: { me: Me; id: string }) {
       let mail = '';
       if (tell && mayEmail && u.email) {
         try {
-          if (ask.kind === 'suspend') await actionEmail(id, 'auto_suspended', { length: days === 'forever' ? 'until further notice' : days === '1' ? 'for 1 day' : `for ${days} days`, reason: reason.trim() });
-          else if (ask.kind === 'unsuspend') await actionEmail(id, 'auto_unsuspended');
-          else if (ask.kind === 'plan') await actionEmail(id, 'auto_plan', { plan: PLAN_NAMES[ask.value ?? ''] ?? ask.value ?? '' });
-          else await actionEmail(id, ask.value === 'true' ? 'auto_teacher_on' : 'auto_teacher_off');
-          mail = ` An email was sent to ${u.email}.`;
+          let sent: unknown = null;
+          if (ask.kind === 'suspend') sent = await actionEmail(id, 'auto_suspended', { length: days === 'forever' ? 'until further notice' : days === '1' ? 'for 1 day' : `for ${days} days`, reason: reason.trim() });
+          else if (ask.kind === 'unsuspend') sent = await actionEmail(id, 'auto_unsuspended');
+          else if (ask.kind === 'plan') sent = await actionEmail(id, 'auto_plan', { plan: PLAN_NAMES[ask.value ?? ''] ?? ask.value ?? '' });
+          else sent = await actionEmail(id, ask.value === 'true' ? 'auto_teacher_on' : 'auto_teacher_off');
+          mail = sent ? ` An email was sent to ${u.email}.` : ' No email was sent: the automatic email for this is switched off (Emails page).';
         } catch (e) { mail = ' But the email could not be sent: ' + explain(e) + ' You can send one with “Send an email”.'; }
       }
       setNote({ kind: mail.startsWith(' But') ? 'error' : 'ok', text: 'Saved. It is recorded in the audit log.' + mail });
@@ -83,7 +84,7 @@ export function UserDetail({ me, id }: { me: Me; id: string }) {
           <h2>Account</h2>
           <dl>
             <dt>Email</dt><dd>{u.email ?? '—'} {u.email_confirmed ? <span className="pill ok">Confirmed</span> : <span className="pill grey">Not confirmed</span>}</dd>
-            <dt>Signs in with</dt><dd>{u.sign_in_with.join(', ') || '—'}</dd>
+            <dt>Signs in with</dt><dd>{u.sign_in_with.map(signInName).join(', ') || '—'}</dd>
             <dt>Joined</dt><dd>{when(u.created_at)}</dd>
             <dt>Last sign-in</dt><dd>{when(u.last_sign_in_at)}</dd>
             <dt>Status</dt><dd>
@@ -110,12 +111,12 @@ export function UserDetail({ me, id }: { me: Me; id: string }) {
           <h2>Profile</h2>
           {!p ? <p className="muted">No profile yet.</p> : (
             <dl>
-              <dt>Country</dt><dd>{p.country_code ?? '—'}{p.city ? ' · ' + p.city : ''}</dd>
+              <dt>Country</dt><dd>{countryName(p.country_code)}{p.city ? ' · ' + p.city : ''}</dd>
               <dt>Age</dt><dd>{p.age ?? '—'}</dd>
-              <dt>Gender</dt><dd>{p.gender ?? '—'}</dd>
+              <dt>Gender</dt><dd>{cap(p.gender)}</dd>
               <dt>Time zone</dt><dd>{p.time_zone ?? '—'}</dd>
-              <dt>Speaks</dt><dd>{u.languages.filter((l) => l.kind === 'native').map((l) => l.code).join(', ') || '—'}</dd>
-              <dt>Learning</dt><dd>{u.languages.filter((l) => l.kind !== 'native').map((l) => l.code + (l.level ? ' ' + l.level : '')).join(', ') || '—'}</dd>
+              <dt>Speaks</dt><dd>{u.languages.filter((l) => l.kind === 'native').map((l) => languageName(l.code)).join(', ') || '—'}</dd>
+              <dt>Learning</dt><dd>{u.languages.filter((l) => l.kind !== 'native').map((l) => languageName(l.code) + (l.level ? ' ' + l.level : '')).join(', ') || '—'}</dd>
               <dt>Interests</dt><dd>{p.interests?.join(', ') || '—'}</dd>
               <dt>About</dt><dd>{p.bio || '—'}</dd>
             </dl>
@@ -129,13 +130,13 @@ export function UserDetail({ me, id }: { me: Me; id: string }) {
             <div className="tile"><span className="num">{num(u.money.coins)}</span><span className="muted">Coins</span></div>
             <div className="tile"><span className="num">{num(u.money.diamonds)}</span><span className="muted">Diamonds · {num(u.money.diamonds_on_hold)} on hold</span></div>
             <div className="tile"><span className="num">{money(u.money.teacher_owed, 'eur')}</span><span className="muted">Teacher earnings owed</span></div>
-            <div className="tile"><span className="num">{u.money.payout_account ? (u.money.payout_account.ready ? 'Ready' : 'Not finished') : 'None'}</span><span className="muted">Payout account{u.money.payout_account?.country ? ' · ' + u.money.payout_account.country : ''}</span></div>
+            <div className="tile"><span className="num">{u.money.payout_account ? (u.money.payout_account.ready ? 'Ready' : 'Not finished') : 'None'}</span><span className="muted">Payout account{u.money.payout_account?.country ? ' · ' + countryName(u.money.payout_account.country) : ''}</span></div>
           </div>
           <div className="tablewrap"><table>
-            <thead><tr><th>When</th><th>What</th><th>Amount</th><th>Reference</th></tr></thead>
+            <thead><tr><th>When</th><th>What happened</th><th>Amount</th></tr></thead>
             <tbody>
-              {u.money.ledger.map((t, i) => <tr key={i}><td>{when(t.created_at)}</td><td>{t.kind.replace(/_/g, ' ')}</td><td>{t.amount > 0 ? '+' : ''}{num(t.amount)} {t.currency}</td><td className="muted small">{t.ref ?? ''}</td></tr>)}
-              {u.money.ledger.length === 0 && <tr><td colSpan={4} className="empty">No Coins or Diamonds have moved on this account.</td></tr>}
+              {u.money.ledger.map((t, i) => <tr key={i}><td>{when(t.created_at)}</td><td>{moveName(t.kind)}</td><td><b>{t.amount > 0 ? '+' : ''}{num(t.amount)}</b> {cap(t.currency)}</td></tr>)}
+              {u.money.ledger.length === 0 && <tr><td colSpan={3} className="empty">No Coins or Diamonds have moved on this account.</td></tr>}
             </tbody></table></div>
         </>
       )}

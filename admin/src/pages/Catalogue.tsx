@@ -1,4 +1,5 @@
 // Plans, gifts and coin packs: one shared list that the app, the public website and this site all read.
+import { PERIODS, cap } from '../words';
 import { useState } from 'react';
 import { can, explain, rpc, supabase, type Me } from '../api';
 import { Notice, Page, money, num, useLoad } from '../ui';
@@ -57,12 +58,12 @@ function Gifts({ edit }: { edit: boolean }) {
         <thead><tr><th>Gift</th><th>Price</th><th>Receiver gets</th><th>Category</th><th>Shown</th><th>Status</th><th></th></tr></thead>
         <tbody>
           {data?.map((g) => (
-            <tr key={g.key}><td><span aria-hidden>{g.emoji}</span> <b>{g.name}</b> <span className="muted small">{g.key}</span></td><td>{num(g.coins)} coins</td><td>{num((g.coins * pct) / 100)} Diamonds</td><td>{g.category}</td>
+            <tr key={g.key}><td><span aria-hidden>{g.emoji}</span> <b>{g.name}</b></td><td>{num(g.coins)} coins</td><td>{num((g.coins * pct) / 100)} Diamonds</td><td>{cap(g.category)}</td>
               <td className="small">{g.starts_at || g.ends_at ? `${g.starts_at?.slice(0, 10) ?? '…'} → ${g.ends_at?.slice(0, 10) ?? '…'}` : 'Always'}</td>
               <td>{g.active ? <span className="pill ok">On</span> : <span className="pill grey">Off</span>}</td>
               <td>{edit && <button className="btn small" onClick={() => setF({ ...g })}>Edit</button>}</td></tr>))}
         </tbody></table></div>
-      <p className="muted small">Receivers get {pct}% of a gift's coins as Diamonds (App settings → diamond_rate_pct). Gifts are switched off, never deleted, so past gifts keep their name.</p>
+      <p className="muted small">Receivers get {pct}% of a gift's coins as Diamonds (change it in App settings → “Diamonds the receiver gets”). Gifts are switched off, never deleted, so past gifts keep their name.</p>
       {edit && !f && <button className="btn" onClick={() => setF(blank)}>Add a gift</button>}
       {f && (
         <form className="card" onSubmit={async (e) => { e.preventDefault(); if (await save('gifts', { ...f, starts_at: f.starts_at || '', ends_at: f.ends_at || '' })) setF(null); }}>
@@ -72,7 +73,7 @@ function Gifts({ edit }: { edit: boolean }) {
             <label>Name<input required maxLength={30} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
             <label>Emoji<input maxLength={8} value={f.emoji} onChange={(e) => setF({ ...f, emoji: e.target.value })} /></label>
             <label>Price in coins (multiple of 4)<input type="number" required min={4} step={4} value={f.coins} onChange={(e) => setF({ ...f, coins: Number(e.target.value) })} /></label>
-            <label>Category<select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{CATS.map((c) => <option key={c}>{c}</option>)}</select></label>
+            <label>Category<select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{CATS.map((c) => <option key={c} value={c}>{cap(c)}</option>)}</select></label>
             <label>Order in the list<input type="number" value={f.sort} onChange={(e) => setF({ ...f, sort: Number(e.target.value) })} /></label>
             <label>Shown from (optional)<input type="date" value={f.starts_at?.slice(0, 10) ?? ''} onChange={(e) => setF({ ...f, starts_at: e.target.value || null })} /></label>
             <label>Shown until (optional)<input type="date" value={f.ends_at?.slice(0, 10) ?? ''} onChange={(e) => setF({ ...f, ends_at: e.target.value || null })} /></label>
@@ -94,9 +95,9 @@ function Packs({ edit }: { edit: boolean }) {
     <>
       {error && <Notice>{error}</Notice>}{note && <Notice kind={note.kind}>{note.text}</Notice>}
       <div className="tablewrap"><table>
-        <thead><tr><th>Store product id</th><th>Coins</th><th>Reference price</th><th>Coins per {money(100, 'eur')}</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Pack</th><th>Coins</th><th>Reference price</th><th>Coins per {money(100, 'eur')}</th><th>Status</th><th></th></tr></thead>
         <tbody>{data?.map((p) => (
-          <tr key={p.product_id}><td><code>{p.product_id}</code></td><td>{num(p.coins)}</td><td>{money(p.ref_price_minor, p.currency)}</td><td>{((p.coins / p.ref_price_minor) * 100).toFixed(1)}</td>
+          <tr key={p.product_id}><td><b>{num(p.coins)} coins pack</b><div className="muted small">Store name: {p.product_id}</div></td><td>{num(p.coins)}</td><td>{money(p.ref_price_minor, p.currency)}</td><td>{((p.coins / p.ref_price_minor) * 100).toFixed(1)}</td>
             <td>{p.active ? <span className="pill ok">On</span> : <span className="pill grey">Off</span>}</td><td>{edit && <button className="btn small" onClick={() => setF({ ...p })}>Edit</button>}</td></tr>))}
         </tbody></table></div>
       <p className="muted small">A pack only works in the app once a product with the same id exists in App Store Connect and Google Play. That step is done in the stores, not here.</p>
@@ -130,7 +131,7 @@ function Plans({ edit }: { edit: boolean }) {
           <div className="card" key={p.key}>
             <h2>{p.name} <span className="muted small">{p.tagline}</span></h2>
             <ul>{p.benefits.map((b) => <li key={b}>{b}</li>)}</ul>
-            {p.products.map((x) => <div key={x.id} className="small"><code>{x.id}</code> {money(x.ref_price_minor, x.currency)} / {x.period}</div>)}
+            {p.products.map((x) => <div key={x.id} className="small"><b>{money(x.ref_price_minor, x.currency)}</b> {PERIODS[x.period] ?? x.period}</div>)}
             {edit && <button className="btn small" style={{ marginTop: 12 }} onClick={() => setF({ ...p, text: p.benefits.join('\n') })}>Edit texts and prices</button>}
           </div>))}
       </div>
