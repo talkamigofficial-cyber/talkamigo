@@ -142,7 +142,7 @@ try {
   await o.page.reload(); await o.page.click('button:has-text("Send an email")'); await o.page.waitForSelector('.mailcard');
   await o.page.waitForFunction(() => document.querySelector('#mail-subject').value.includes('presque'));
   t('a French member gets the French words by default', (await o.page.textContent('.langseg [aria-pressed=true]')) === 'Français' && (await card()).includes('Bonjour') && (await card()).includes('Ouvrir TalkAmigo') && (await card()).includes('L’équipe TalkAmigo') && (await o.page.textContent('.mailform')).includes('uses the app in Français'));
-  await shot(o.page, '2e-email-french');
+  await shot(o.page, '2e-email-french'); if (process.env.SHOTS) await o.page.screenshot({ path: `${process.env.SHOTS}/2e-email-french-view.png` });
   await o.page.click('.langseg >> text=Español'); await o.page.waitForFunction(() => document.querySelector('#mail-subject').value.includes('casi lista'));
   t('switching to Spanish swaps the words and the look', (await card()).includes('Hola') && (await card()).includes('Abrir TalkAmigo') && (await card()).includes('El equipo de TalkAmigo'));
   await o.page.click('button:has-text("Send email")'); await o.page.waitForSelector('.notice.ok');
@@ -179,7 +179,7 @@ try {
   await shot(o.page, '2d-emails-auto-edit');
   await o.page.click('.langseg >> text=Français'); await o.page.waitForFunction(() => document.querySelector('.mailcard').textContent.includes('pour 7 jours'));
   t('automatic email in French, with a French example', (await o.page.textContent('.mailcard')).includes('Motif : Insultes répétées') && (await o.page.textContent('.mailcard')).includes('Bonjour Amira,'));
-  await shot(o.page, '2f-emails-auto-french'); await o.page.click('.mailhead .iconbtn'); await shot(o.page, '2d-emails-auto');
+  await shot(o.page, '2f-emails-auto-french'); if (process.env.SHOTS) await o.page.screenshot({ path: `${process.env.SHOTS}/2f-emails-auto-french-view.png` }); await o.page.click('.mailhead .iconbtn'); await shot(o.page, '2d-emails-auto');
 
   await o.page.click('nav >> text=App settings'); await o.page.waitForSelector('text=Cash-outs allowed per month');
   const row = o.page.locator('.setting', { hasText: 'Cash-outs allowed per month' });
