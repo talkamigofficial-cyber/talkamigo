@@ -1,6 +1,6 @@
 // Waiting list from the public website: people who asked to hear when TalkAmigo launches.
 // Totals for everyone who can open the Website section; email addresses only with the publish or support permission (the server decides).
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { can, explain, rpc, type Me } from '../api';
 import { Confirm, Notice, Stat, num, useLoad, when } from '../ui';
 
@@ -11,8 +11,17 @@ const top = (o: Record<string, number>, n = 6) => Object.entries(o).sort((a, b) 
 const csvCell = (v: string | null) => { const s = v ?? ''; return /^[=+\-@]/.test(s) || /[",\n]/.test(s) ? '"' + (/^[=+\-@]/.test(s) ? "'" : '') + s.replace(/"/g, '""') + '"' : s; };
 
 export function Waitlist({ me }: { me: Me }) {
-  const { data, error, loading, reload } = useLoad(() => rpc<Data>('admin_waitlist', { p_rows: 200 }), []);
+  const { data, error, loading, reload, setData } = useLoad(() => rpc<Data>('admin_waitlist', { p_rows: 200 }), []);
   const [note, setNote] = useState(''); const [gone, setGone] = useState<Row | null>(null); const [busy, setBusy] = useState(false);
+  const [at, setAt] = useState<Date | null>(null);
+  useEffect(() => { if (data) setAt(new Date()); }, [data]);
+  // Quiet refresh: every 30 seconds while this tab is on screen, and when you come back to it. A failed quiet refresh keeps what is shown.
+  const quiet = useCallback(() => { if (document.hidden) return; rpc<Data>('admin_waitlist', { p_rows: 200 }).then(setData).catch(() => {}); }, [setData]);
+  useEffect(() => {
+    if (gone) return;                                        // never change the list under an open "Remove?" question
+    const t = window.setInterval(quiet, 30000); document.addEventListener('visibilitychange', quiet);
+    return () => { window.clearInterval(t); document.removeEventListener('visibilitychange', quiet); };
+  }, [quiet, gone]);
   const mayAct = can(me, 'website.publish') || can(me, 'support.act');
   async function exportAll() {
     setNote('');
@@ -34,7 +43,9 @@ export function Waitlist({ me }: { me: Me }) {
             {([['Want to learn', data.by_learning], ['Country', data.by_country], ['Site language', data.by_locale]] as const).map(([label, o]) => (
               <div key={label}><b>{label}</b>{top(o).map(([k, n]) => <div key={k} className="small">{k} · {num(n)}</div>)}{Object.keys(o).length === 0 && <div className="small muted">Nothing yet</div>}</div>))}
           </div>
-          {data.emails_shown && data.total > 0 && <div className="row"><button className="btn small" onClick={exportAll}>Download the list (CSV)</button></div>}
+          <div className="row" style={{ flexWrap: 'wrap', alignItems: 'center' }}><button className="btn small" disabled={loading} onClick={() => void reload()}>Refresh</button>
+            {data.emails_shown && data.total > 0 && <button className="btn small" onClick={exportAll}>Download the list (CSV)</button>}
+            <span className="muted small" aria-live="off">{at ? `Updated ${at.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · refreshes by itself every 30 seconds` : ''}</span></div>
           {!data.emails_shown && <Notice kind="info">Your role sees totals only. Email addresses are shown to people who may publish the website or handle support.</Notice>}
         </>)}
       <div className="tablewrap" aria-busy={loading}><table>

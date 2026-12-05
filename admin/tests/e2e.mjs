@@ -138,6 +138,15 @@ try {
   await o.page.selectOption('select[aria-label=Show]', 'staff.'); await o.page.waitForFunction(() => !document.querySelector('tbody').textContent.includes('app_config'));
   t('audit filter works', true);
   await shot(o.page, '4-audit');
+  // waiting list: a sign-up made while the tab is open appears by itself, and the Refresh button works
+  await o.page.click('nav >> text=Website'); await o.page.click('text=Waiting list'); await o.page.waitForSelector('text=refreshes by itself');
+  q("insert into site_waitlist (email, consent_at, locale) values ('e2e-auto@waittest.invalid', now(), 'en');");
+  t('waiting list: not shown before a refresh', !(await o.page.textContent('.tablewrap')).includes('e2e-auto@'));
+  await o.page.waitForSelector('td:has-text("e2e-auto@waittest.invalid")', { timeout: 45000 });
+  t('waiting list: a new sign-up appears by itself', true);
+  q("insert into site_waitlist (email, consent_at, locale) values ('e2e-btn@waittest.invalid', now(), 'en');");
+  await o.page.click('button:has-text("Refresh")'); await o.page.waitForSelector('td:has-text("e2e-btn@waittest.invalid")', { timeout: 15000 });
+  t('waiting list: Refresh button loads new sign-ups', true);
   t('owner pages: nothing scrolls sideways', await noSideScroll(o.page));
 
   // 3. finance: fewer sections, and the server refuses the rest
@@ -187,6 +196,7 @@ finally {
   await browser.close(); try { process.kill(-server.pid); } catch {}
   q(`update app_config set value='${before}'::jsonb where key='cashouts_per_month';`);
   q("delete from admin_audit_log where action='app_config.update' and target='cashouts_per_month' and at > now() - interval '10 minutes';");
+  q("delete from site_waitlist where email like 'e2e-%@waittest.invalid';");
   clean();
 }
 console.log(`${pass} / ${pass + fail} passed`); process.exit(fail ? 1 : 0);
