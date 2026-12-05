@@ -274,4 +274,4 @@ Date · decision · why. Newest at the bottom.
 - **Visitor numbers are counted by our own backend, not a third-party service** (founder asked for visitor numbers; no service was chosen). Why: free, no cookie banner needed because nothing is stored on the device and nothing identifies a visitor, and the data stays with us. Cost of that choice: no "unique visitors". If richer analytics are ever wanted, that is a new decision (consent banner, possibly a paid service).
 - **Teachers can leave their details on the website before the app exists.** It is a note of interest only; the real application stays in the app.
 - **Shared links use `/room/?id=…` style addresses** on the website for now (static hosting cannot serve `/room/{id}`). Revisit when the app's universal links are set up.
-- The share image is not applied until the founder picks one of the two previews.
+- Share image: founder picked option A (red background, name on a white plate). Made per language so the phone and text match the page.

@@ -118,6 +118,8 @@ for (const l of ['', 'fr/', 'es/']) {
   t('sitemap lists every public page in three languages', (sm.match(/<url>/g) || []).length === 45 && sm.includes('/fr/press/</loc>') && sm.includes('/es/legal/privacy/</loc>'), (sm.match(/<url>/g) || []).length);
   t('sitemap leaves out link pages and unsubscribe', !/\/(room|user|flick|lesson|club|unsubscribe)\//.test(sm));
   t('preview: robots.txt still blocks search engines', rb.includes('Disallow: /') && !rb.includes('Allow: /\n'));
+  { const sp = await open('/es/'); const og = await sp.getAttribute('meta[property="og:image"]', 'content'); const r = await fetch(BASE + new URL(og).pathname);
+    t('share picture: each language has its own, and the file is there', og.endsWith('/img/share-es.jpg') && r.ok && r.headers.get('content-type').includes('jpeg') && (await sp.getAttribute('meta[name="twitter:card"]', 'content')) === 'summary_large_image', og); await sp.close(); }
   const p = await open('/fr/room/?id=abc123');
   t('a shared room link lands on a page with the waiting list (French)', await p.evaluate(() => document.querySelector('main h1').textContent === 'Un salon sur TalkAmigo' && !!document.querySelector('#wl') && document.querySelector('meta[name=robots]').content.includes('noindex')));
   await p.goto(BASE + '/press/', { waitUntil: 'networkidle' });

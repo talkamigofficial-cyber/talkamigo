@@ -49,5 +49,7 @@ pages, arrival sites, language, screen; refreshes by itself). Waiting list refre
 
 **Tests:** `supabase/tests/site_visits_teacher_test.py` (35), `website/tests/check.mjs` (47), `admin/tests/e2e.mjs` (31).
 
-**Still not done:** Open Graph share image (two previews shown to the founder, waiting for a choice), domain, emails to the waiting list,
+**Share image:** founder chose the red one (5 Dec). One per language (`public/img/share-<lang>.jpg`, made by `tools/share-image.cjs`).
+
+**Still not done:** domain, emails to the waiting list,
 native-speaker review of French and Spanish, lawyer-reviewed legal texts, company details, final photos.
