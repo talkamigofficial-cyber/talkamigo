@@ -25,7 +25,7 @@ npm run check      # browser test of the built site (serve dist on :4321 first, 
 | `src/layouts/Base.astro` | Head (SEO, language links), top bar, menu, footer, page-to-page transitions. |
 | `src/styles/site.css` | The design: the app's colours, light and dark, motion (off with Reduce Motion). |
 | `src/scripts/site.ts` | Menu, scroll effects, waiting-list and contact forms, and reading what the team published in the admin website. |
-| `public/screens/<lang>/` | Real app screens captured from the prototype in each language (example content). |
+| `public/screens/<lang>/` | Real app screens captured from the prototype in each language. Buttons AND example content (messages, bios, titles) are in that language. Re-make them with `tools/capture-screens.cjs`; add a block there for every new site language. |
 | `public/photos/` | CC0 stock photos (see `public/photos/CREDITS.md`). The people are models, and the site says so. |
 
 ## What the admin website controls (no code change, no redeploy)

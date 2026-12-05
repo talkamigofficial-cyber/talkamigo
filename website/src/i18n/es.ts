@@ -10,9 +10,9 @@ const es: Dict = {
   pin: { note: 'Pantallas reales de la app, con contenido de ejemplo.', note2: 'La persona del Flick es un modelo.',
     steps: [
       { k: 'chat', eyebrow: 'Chats', h: ['Que te corrijan, ', 'con cariño.'], p: 'Hablantes nativos corrigen tu frase en verde, para que aprendas el idioma como se habla de verdad.', alt: 'Un chat donde una hablante nativa corrige una frase en verde' },
-      { k: 'connect', eyebrow: 'Connect', h: ['Encuentra a tu ', 'gente.'], p: 'Explora personas que hablan el idioma que aprendes y que están aprendiendo el tuyo. Saluda con un gesto.', alt: 'La lista Connect de compañeros de idiomas' },
+      { k: 'connect', eyebrow: 'Conectar', h: ['Encuentra a tu ', 'gente.'], p: 'Explora personas que hablan el idioma que aprendes y que están aprendiendo el tuyo. Saluda con un gesto.', alt: 'La lista Conectar de compañeros de idiomas' },
       { k: 'room', eyebrow: 'Salas de charla', h: ['Únete a la ', 'conversación.'], p: 'Salas de voz sobre cualquier tema. Primero escucha y levanta la mano cuando quieras hablar.', alt: 'Una sala de charla con personas en el escenario y un chat' },
-      { k: 'flicks', eyebrow: 'Flicks', h: ['Desliza, toca una palabra, ', 'apréndela.'], p: 'Vídeos cortos y publicaciones de gente de todo el mundo. Toca cualquier palabra para escucharla y guardarla.', alt: 'Un Flick con un texto en francés y un botón Traducir' },
+      { k: 'flicks', eyebrow: 'Flicks', h: ['Desliza, toca una palabra, ', 'apréndela.'], p: 'Vídeos cortos y publicaciones de gente de todo el mundo. Toca cualquier palabra para escucharla y guardarla.', alt: 'Un Flick con un texto en español y un botón Traducir' },
       { k: 'lessons', eyebrow: 'Clases', h: ['Clases pequeñas, ', 'profesores verificados.'], p: 'Reserva una plaza en una clase en grupo reducido. Los profesores pasan una verificación de identidad y de experiencia antes de enseñar.', alt: 'La lista de clases con profesores' },
     ] },
   people: { eyebrow: 'Personas reales', h: ['Primero las personas. ', 'La IA solo ayuda.'], p: 'En TalkAmigo no hay amigos chatbot. La IA sirve para traducir y corregir; las conversaciones son entre personas.',

@@ -10,7 +10,7 @@ const fr: Dict = {
   pin: { note: "De vrais écrans de l'appli, avec du contenu d'exemple.", note2: 'La personne dans le Flick est un modèle.',
     steps: [
       { k: 'chat', eyebrow: 'Discussions', h: ['Fais-toi corriger, ', 'gentiment.'], p: 'Des locuteurs natifs corrigent ta phrase en vert : tu apprends la langue telle qu’on la parle vraiment.', alt: 'Une discussion où une locutrice native corrige une phrase en vert' },
-      { k: 'connect', eyebrow: 'Connect', h: ['Trouve tes ', 'partenaires.'], p: 'Parcours les personnes qui parlent la langue que tu apprends, et qui apprennent la tienne. Dis bonjour d’un signe de la main.', alt: 'La liste Connect des partenaires linguistiques' },
+      { k: 'connect', eyebrow: 'Rencontrer', h: ['Trouve tes ', 'partenaires.'], p: 'Parcours les personnes qui parlent la langue que tu apprends, et qui apprennent la tienne. Dis bonjour d’un signe de la main.', alt: 'La liste Rencontrer des partenaires linguistiques' },
       { k: 'room', eyebrow: 'Salons de parole', h: ['Rejoins la ', 'conversation.'], p: 'Des salons vocaux sur tous les sujets. Écoute d’abord, puis lève la main quand tu te sens prêt·e à parler.', alt: 'Un salon de parole avec des personnes sur scène et une discussion' },
       { k: 'flicks', eyebrow: 'Flicks', h: ['Fais défiler, touche un mot, ', 'retiens-le.'], p: 'De courtes vidéos et publications du monde entier. Touche un mot pour l’écouter et l’enregistrer.', alt: 'Un Flick avec une légende en français et un bouton Traduire' },
       { k: 'lessons', eyebrow: 'Cours', h: ['Petits cours, ', 'professeurs vérifiés.'], p: "Réserve une place dans un cours en petit groupe. Les professeurs passent une vérification d'identité et d'expérience avant d'enseigner.", alt: 'La liste des cours avec les professeurs' },
@@ -28,7 +28,7 @@ const fr: Dict = {
     ok: "Tu es sur la liste. On t'écrit au lancement de TalkAmigo.", badEmail: 'Saisis une adresse e-mail valide.', needConsent: "Coche la case pour qu'on puisse t'écrire.", busy: "Trop d'inscriptions en ce moment. Réessaie dans quelques minutes.", fail: "Ça n'a pas fonctionné. Vérifie ta connexion et réessaie." },
   features: { eyebrow: 'Fonctionnalités', h: ['Tout ce qu’il faut pour ', 'parler vraiment.'], p: 'Une seule appli pour écrire, parler à voix haute, regarder et apprendre avec un professeur.',
     extra: [
-      { eyebrow: 'Salons en direct', h: ['Une personne en direct, ', 'tout le monde apprend.'], p: "Un hôte passe en direct à la caméra ; les spectateurs commentent, demandent à rejoindre à la voix et envoient des cadeaux. Jusqu'à quatre personnes à l'écran." },
+      { eyebrow: 'Salons live', h: ['Une personne en direct, ', 'tout le monde apprend.'], p: "Un hôte passe en direct à la caméra ; les spectateurs commentent, demandent à rejoindre à la voix et envoient des cadeaux. Jusqu'à quatre personnes à l'écran." },
       { eyebrow: 'Appels', h: ['Voix et vidéo, ', 'en tête-à-tête.'], p: 'Appelle un partenaire quand vous êtes tous les deux prêts. Chacun accepte d’abord, à chaque fois.' },
       { eyebrow: 'Sous-titres en direct', h: ['Suis la conversation, ', 'même en débutant.'], p: 'Des sous-titres avec traduction dans les salons et les appels. Inclus dans Plus.' },
       { eyebrow: 'Carnet', h: ['Garde ce que ', 'tu apprends.'], p: 'Enregistre des mots et des corrections au fil de l’eau, et réécoute-les quand tu veux.' },
