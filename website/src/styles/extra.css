@@ -1,0 +1,35 @@
+/* Added 5 Dec 2026: prices, the teacher form, the press page and the pages shared links land on. Loaded after site.css. */
+
+/* prices on the memberships page (only while switched on in the admin website) */
+.prices{display:grid;gap:4px;color:var(--muted);font-size:15px}
+.prices b{color:var(--ink);font-size:20px;font-weight:800;letter-spacing:-.01em}
+
+/* tick box on a normal (not red) background */
+.form label.agree.dark{display:flex;color:var(--ink);font-weight:500}
+.form label.agree.dark input{accent-color:var(--brand);width:22px;height:22px;padding:0;flex:none}
+
+/* press and brand page */
+.press{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(48px,8vw,88px);padding-bottom:clamp(56px,9vw,104px)}
+.press .stack{grid-template-columns:minmax(0,1fr)}
+.press h2{font-size:clamp(26px,4.4vw,38px)}
+.sigs{display:flex;flex-wrap:wrap;gap:14px}
+.sig{display:inline-block;background:#fff;color:#111114;border:1px solid var(--line);border-radius:18px;padding:14px 26px;font-weight:800;font-size:clamp(30px,6vw,48px);letter-spacing:-.03em;line-height:1.1}
+.sig b{color:#E0101F;font-weight:800}
+.sig.dark{background:#0B0B0E;color:#fff;border-color:#0B0B0E}
+.ticks{list-style:none;padding:0;display:grid;gap:10px;color:var(--muted);font-size:17px;max-width:60ch}
+.ticks li{padding-left:18px;position:relative}
+.ticks li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--brand)}
+.picon{border-radius:36px;box-shadow:0 14px 40px rgba(62,3,9,.25)}
+.swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;max-width:620px}
+.sw{display:grid;gap:6px;font-size:15px}
+.sw .c{height:84px;border-radius:18px;border:1px solid var(--line)}
+.sw .c0{background:#E0101F}
+.sw .c1{background:#111114}
+.sw .c2{background:#FFFFFF}
+.sw code{color:var(--muted);font-size:14px}
+
+/* pages a shared link lands on */
+.openp{justify-items:start}
+.openp img{border-radius:20px}
+.openp h1{font-size:clamp(34px,6.5vw,60px);margin-top:0}
+.row2{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;margin-top:6px}

@@ -268,3 +268,10 @@ Date · decision · why. Newest at the bottom.
 - The contact email is not written in the code: it comes from Admin → Website → Site settings.
 - The site stays a private preview (noindex, not deployed) until the founder approves publication. No domain bought.
 
+
+## 5 Dec 2026: website prices, visitor counting, teacher interest, press page
+- **Prices are shown on the website's Memberships page** (founder: "do 14"), replacing "prices in the app for now". They come from the reference prices in `plans`, behind a switch in Site settings, with a note that the store shows the final price.
+- **Visitor numbers are counted by our own backend, not a third-party service** (founder asked for visitor numbers; no service was chosen). Why: free, no cookie banner needed because nothing is stored on the device and nothing identifies a visitor, and the data stays with us. Cost of that choice: no "unique visitors". If richer analytics are ever wanted, that is a new decision (consent banner, possibly a paid service).
+- **Teachers can leave their details on the website before the app exists.** It is a note of interest only; the real application stays in the app.
+- **Shared links use `/room/?id=…` style addresses** on the website for now (static hosting cannot serve `/room/{id}`). Revisit when the app's universal links are set up.
+- The share image is not applied until the founder picks one of the two previews.

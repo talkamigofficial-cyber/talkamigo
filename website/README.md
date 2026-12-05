@@ -35,7 +35,8 @@ npm run check      # browser test of the built site (serve dist on :4321 first, 
 - **Questions:** a page with address `faq` and a "Questions and answers" block replaces the built-in list.
 - **Pages** with address `home`, `features`, `languages`, `community`, `plans`, `safety`, `teachers`, `about`, `contact`:
   a "Big heading" block changes the heading and intro; other blocks are added to the page.
-- **Memberships:** names, taglines and benefits come from the shared `plans` list (Admin → Plans, gifts & coins). Prices are never shown.
-- **Waiting list** and **Enquiries** arrive in Admin → Website.
+- **Memberships:** names, taglines and benefits come from the shared `plans` list (Admin → Plans, gifts & coins). Prices show only while "Show membership prices" is on in Site settings.
+- **Waiting list**, **Teacher interest**, **Enquiries** and **Visitors** (page-view totals, no cookies) are in Admin → Website.
+- **Launch build:** `PUBLIC_SITE_LIVE=true PUBLIC_SITE_URL=https://the-domain npm run build` removes `noindex`, opens `robots.txt`, names the sitemap and drops the noindex header line.
 
 Text from the backend is always inserted as plain text. The site ships no secret key: only the public URL and publishable key.

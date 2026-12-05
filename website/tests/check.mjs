@@ -9,7 +9,7 @@ const errs = [];
 const open = async (path, opt = {}) => { const p = await b.newPage({ viewport: { width: 390, height: 844 }, ...opt }); p.on('pageerror', (e) => errs.push(path + ' ' + e)); p.on('console', (m) => m.type() === 'error' && errs.push(path + ' ' + m.text())); await p.goto(BASE + path, { waitUntil: 'networkidle' }); return p; };
 
 // 1. every page, three languages, small phone: nothing wider than the screen, one h1, a title, noindex while in preview
-const pages = ['', 'features/', 'languages/', 'community/', 'plans/', 'safety/', 'teachers/', 'about/', 'help/', 'contact/', 'unsubscribe/', 'legal/terms/', 'legal/privacy/', 'legal/guidelines/', 'legal/cookies/'];
+const pages = ['', 'features/', 'languages/', 'community/', 'plans/', 'safety/', 'teachers/', 'about/', 'help/', 'contact/', 'press/', 'room/', 'user/', 'flick/', 'lesson/', 'club/', 'unsubscribe/', 'legal/terms/', 'legal/privacy/', 'legal/guidelines/', 'legal/cookies/'];
 for (const l of ['', 'fr/', 'es/']) {
   let bad = [];
   const p = await open('/' + l, { viewport: { width: 320, height: 568 } });
@@ -111,6 +111,64 @@ for (const l of ['', 'fr/', 'es/']) {
   t('reduced motion: nothing waits to animate in', await p.evaluate(() => document.querySelectorAll('.rise.wait').length === 0));
   await p.keyboard.press('Tab'); t('first Tab reaches "Skip to content"', await p.evaluate(() => document.activeElement.classList.contains('skip')));
   await p.close();
+}
+// 8. added 5 Dec: sitemap, link pages, press page, prices, teacher form, page-view counting
+{
+  const sm = await (await fetch(BASE + '/sitemap.xml')).text(), rb = await (await fetch(BASE + '/robots.txt')).text();
+  t('sitemap lists every public page in three languages', (sm.match(/<url>/g) || []).length === 45 && sm.includes('/fr/press/</loc>') && sm.includes('/es/legal/privacy/</loc>'), (sm.match(/<url>/g) || []).length);
+  t('sitemap leaves out link pages and unsubscribe', !/\/(room|user|flick|lesson|club|unsubscribe)\//.test(sm));
+  t('preview: robots.txt still blocks search engines', rb.includes('Disallow: /') && !rb.includes('Allow: /\n'));
+  const p = await open('/fr/room/?id=abc123');
+  t('a shared room link lands on a page with the waiting list (French)', await p.evaluate(() => document.querySelector('main h1').textContent === 'Un salon sur TalkAmigo' && !!document.querySelector('#wl') && document.querySelector('meta[name=robots]').content.includes('noindex')));
+  await p.goto(BASE + '/press/', { waitUntil: 'networkidle' });
+  const dl = await p.getAttribute('a[download]', 'href');
+  t('press page: the icon can be downloaded', (await fetch(BASE + dl)).ok && (await p.locator('.sw').count()) === 3, dl);
+  await p.close();
+
+  const plans = [{ key: 'standard', name: 'Standard', tagline: 'Free', benefits: ['a'], products: [] }, { key: 'plus', name: 'Plus', tagline: 'More', benefits: ['b'], products: [{ id: 'plus_monthly', period: 'month', currency: 'eur', ref_price_minor: 1234 }] },
+    { key: 'infinity', name: 'Infinity', tagline: 'Life', benefits: ['c'], products: [{ id: 'infinity_lifetime', period: 'once', currency: 'eur', ref_price_minor: 19999 }, { id: 'odd', period: 'decade', currency: 'eur', ref_price_minor: 5 }] }];
+  const withPrices = (show) => (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ settings: { show_prices: show }, items: [], plans }) });
+  const on = await b.newPage(); await on.route('**/rpc/site_public', withPrices(true)); await on.goto(BASE + '/fr/plans/', { waitUntil: 'networkidle' });
+  const txt = (await on.textContent('[data-cms=plans]')).replace(/\s/g, ' ');
+  t('prices switched on in admin: shown from the plans list, written the French way', txt.includes('12,34 € / mois') && txt.includes('199,99 € · paiement unique') && !(await on.locator('[data-cms=pricenote]').isHidden()), txt.slice(0, 200));
+  t('a price with an unknown period is left out, not guessed', !txt.includes('0,05'));
+  await on.goto(BASE + '/fr/', { waitUntil: 'networkidle' });
+  t('home page never shows prices', (await on.locator('.prices').count()) === 0);
+  await on.close();
+  const off = await b.newPage(); await off.route('**/rpc/site_public', withPrices(false)); await off.goto(BASE + '/plans/', { waitUntil: 'networkidle' });
+  t('prices switched off in admin: none shown, note hidden', (await off.locator('.prices').count()) === 0 && await off.locator('[data-cms=pricenote]').isHidden());
+  await off.close();
+
+  const f = await open('/teachers/');
+  await f.click('#teachForm button[type=submit]');
+  t('teacher form: empty form explains what is missing', (await f.textContent('#tMsg')).includes('Fill in your name'));
+  await f.fill('#teachForm [name=name]', 'Web Test'); await f.fill('#teachForm [name=email]', 'web-e2e@teachtest.invalid'); await f.fill('#teachForm [name=teaches]', 'Spanish');
+  await f.click('#teachForm button[type=submit]');
+  t('teacher form: needs the tick box', (await f.textContent('#tMsg')).includes('Tick the box'));
+  await f.check('#teachForm [name=consent]'); await f.selectOption('#teachForm [name=experience]', '1to3'); await f.click('#teachForm button[type=submit]');
+  await f.waitForFunction(() => document.querySelector('#tMsg').classList.contains('ok') || document.querySelector('#tMsg').textContent.includes("didn't"), null, { timeout: 15000 });
+  t('teacher form: sent, thanked, form emptied', (await f.textContent('#tMsg')).includes('Thank you') && (await f.inputValue('#teachForm [name=name]')) === '');
+  await f.close();
+
+  // page views: this test browser is automated, so by default nothing may be sent
+  const seen = []; const spy = async (pg) => pg.route('**/rpc/site_visit', (r) => { seen.push(r.request().postDataJSON()); r.fulfill({ status: 204, body: '' }); });
+  const a = await b.newPage({ viewport: { width: 390, height: 844 } }); await spy(a); await a.goto(BASE + '/', { waitUntil: 'networkidle' });
+  t('automated browsers are not counted', seen.length === 0, JSON.stringify(seen));
+  await a.close();
+  const h = await b.newPage({ viewport: { width: 1280, height: 800 } }); await spy(h);
+  await h.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
+  await h.goto(BASE + '/fr/', { waitUntil: 'networkidle', referer: 'https://www.example.org/some/page?x=1' });
+  await h.click('.nav a[href="/fr/features/"]'); await h.waitForURL('**/fr/features/'); await h.waitForTimeout(600);
+  t('a person is counted once per page: address, language, screen, arrival site', seen.length === 2 && seen[0].p_path === '/fr/' && seen[0].p_locale === 'fr' && seen[0].p_device === 'desktop' && seen[0].p_entry === true && seen[0].p_ref === 'www.example.org'
+    && seen[1].p_path === '/fr/features/' && seen[1].p_entry === false && seen[1].p_ref === '', JSON.stringify(seen));
+  t('only those five facts are sent', seen.every((x) => Object.keys(x).sort().join() === 'p_device,p_entry,p_locale,p_path,p_ref'));
+  t('no cookie and nothing stored on the device', (await h.context().cookies()).length === 0 && await h.evaluate(() => localStorage.length === 0 && sessionStorage.length === 0));
+  await h.close(); seen.length = 0;
+  const d = await b.newPage(); await spy(d);
+  await d.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); Object.defineProperty(Navigator.prototype, 'doNotTrack', { get: () => '1' }); });
+  await d.goto(BASE + '/', { waitUntil: 'networkidle' });
+  t('"do not track" browsers are not counted', seen.length === 0);
+  await d.close();
 }
 t('no browser errors on any page', errs.filter((e) => !e.includes('ERR_FAILED')).length === 0, errs.join(' | '));
 await b.close();

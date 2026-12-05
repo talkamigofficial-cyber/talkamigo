@@ -2,6 +2,7 @@
 // published in the admin website (banner, maintenance mode, memberships, questions, legal texts, page changes).
 // Text coming from the backend is always inserted as plain text, never as HTML.
 import { SUPABASE_KEY, SUPABASE_URL } from '../config';
+import { priceLines, type Product } from '../data/price';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel);
 const $$ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)];
@@ -92,6 +93,41 @@ function contact() {
   };
 }
 
+/* ── "I'd like to teach" (Teachers page) ── */
+function teach() {
+  const f = $<HTMLFormElement>('#teachForm'); if (!f) return;
+  const msg = $('#tMsg', f)!, btn = $<HTMLButtonElement>('button[type=submit]', f)!, d = f.dataset, label = btn.textContent;
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const v = (n: string) => ((f.elements.namedItem(n) as HTMLInputElement).value ?? '').trim();
+    msg.classList.remove('ok');
+    if (!v('name') || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email')) || !v('teaches')) { msg.textContent = d.bad!; return; }
+    if (!(f.elements.namedItem('consent') as HTMLInputElement).checked) { msg.textContent = d.needConsent!; return; }
+    btn.disabled = true; btn.textContent = d.sending!; msg.textContent = '';
+    try {
+      await rpc('site_teacher_interest_send', { p_name: v('name').slice(0, 80), p_email: v('email'), p_teaches: v('teaches').slice(0, 120), p_consent: true, p_experience: v('experience') || null,
+        p_country: v('country') || null, p_note: v('note').slice(0, 1000) || null, p_locale: document.documentElement.lang, p_website: v('website') });
+      f.reset(); msg.textContent = d.ok!; msg.classList.add('ok');
+    } catch (err) { msg.textContent = String(err).includes('too_many') ? d.busy! : d.fail!; }
+    btn.disabled = false; btn.textContent = label;
+  };
+}
+
+/* ── counting page views: totals only. No cookie, nothing stored on the device, nothing that identifies the visitor.
+      Not counted: browsers that send "do not track" / Global Privacy Control, and automated browsers. ── */
+let firstPage = true;
+function visit() {
+  const first = firstPage; firstPage = false;
+  const n = navigator as Navigator & { globalPrivacyControl?: boolean; webdriver?: boolean };
+  if (n.doNotTrack === '1' || n.globalPrivacyControl || n.webdriver) return;
+  const path = location.pathname; if (!/^\/[a-z0-9/_-]{0,80}$/.test(path)) return;
+  let ref = '', entry = false;
+  if (first) { try { const h = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : ''; if (h !== location.hostname) { entry = true; ref = h; } } catch { entry = true; } }
+  const device = innerWidth < 600 ? 'phone' : innerWidth < 1024 ? 'tablet' : 'desktop';
+  void fetch(`${SUPABASE_URL}/rest/v1/rpc/site_visit`, { method: 'POST', keepalive: true, headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_path: path, p_locale: document.documentElement.lang || 'en', p_ref: ref, p_device: device, p_entry: entry }) }).catch(() => {});
+}
+
 /* ── leave the waiting list (link from our emails: /unsubscribe/?t=…) ── */
 function unsubscribe() {
   const box = $('#unsub'); if (!box) return;
@@ -110,21 +146,25 @@ function faqSearch() {
 type Block = { type: string; title?: string; text?: string; items?: string; button?: string; url?: string; image?: string; alt?: string };
 type Content = { title?: string; description?: string; blocks?: Block[] };
 type Item = { kind: string; slug: string; locale: string; published_at: string; content: Content };
-type Plan = { key: string; name: string; tagline: string | null; benefits: string[] };
-type Site = { settings: { maintenance?: boolean; maintenance_message?: string; contact_email?: string } | null; items: Item[]; plans: Plan[] };
+type Plan = { key: string; name: string; tagline: string | null; benefits: string[]; products?: Product[] };
+type Site = { settings: { maintenance?: boolean; maintenance_message?: string; contact_email?: string; show_prices?: boolean } | null; items: Item[]; plans: Plan[] };
 
 const pairs = (s?: string) => (s ?? '').split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((p) => p[0]);
 const safeUrl = (u?: string) => { try { const x = new URL(u ?? '', location.origin); return x.origin === location.origin || x.protocol === 'https:' ? x.href : null; } catch { return null; } };
 const safeImg = (u?: string) => { const s = safeUrl(u); return s && (s.startsWith(location.origin) || s.startsWith(SUPABASE_URL + '/storage/')) ? s : null; };
 
 function faqList(items: string[][]) { const f = document.createDocumentFragment(); for (const [q, a] of items) { const d = el('details'); d.append(el('summary', q), el('p', a ?? '')); f.append(d); } return f; }
-function planCards(plans: Plan[], box: HTMLElement) {
-  const tr = JSON.parse(box.dataset.tr || '{}') as { names?: Record<string, string>; taglines?: Record<string, string>; benefits?: Record<string, string> };
+function planCards(plans: Plan[], box: HTMLElement, showPrices: boolean) {
+  const tr = JSON.parse(box.dataset.tr || '{}') as { names?: Record<string, string>; taglines?: Record<string, string>; benefits?: Record<string, string>; per?: Record<string, string> };
   const brief = box.dataset.brief != null;
   box.replaceChildren(...plans.map((p) => {
     const t = el('div', undefined, 'tile' + (p.key === 'plus' && !brief ? ' best' : ''));
     t.append(el('h3', tr.names?.[p.key] ?? p.name));
     if (p.tagline) t.append(el('span', tr.taglines?.[p.tagline] ?? p.tagline, 'tag'));
+    if (!brief && showPrices && tr.per) {
+      const lines = priceLines(document.documentElement.lang || 'en', p.products, tr.per);
+      if (lines.length) { const pr = el('p', undefined, 'prices'); for (const [m, l] of lines) { const sp = el('span'); sp.append(el('b', m), ' ' + l); pr.append(sp); } t.append(pr); }
+    }
     if (!brief) { const ul = el('ul'); for (const b of p.benefits ?? []) ul.append(el('li', tr.benefits?.[b] ?? b)); t.append(ul); }
     return t;
   }));
@@ -156,7 +196,9 @@ async function cms() {
     if (bar) { bar.hidden = !bn?.title; if (bn?.title) bar.textContent = bn.title + (bn.description ? ' · ' + bn.description : ''); }
     const mail = base.settings?.contact_email;
     $$('[data-cms="email"]').forEach((n) => { n.hidden = !mail; const a = $<HTMLAnchorElement>('a', n); if (a && mail) { a.textContent = mail; a.href = 'mailto:' + mail; } });
-    $$('[data-cms="plans"]').forEach((box) => { if (base.plans?.length) planCards(base.plans, box); });
+    const prices = base.settings?.show_prices === true;
+    $$('[data-cms="plans"]').forEach((box) => { if (base.plans?.length) planCards(base.plans, box, prices); });
+    $$('[data-cms="pricenote"]').forEach((n) => { n.hidden = !prices; });
     if (!page) return;
     const one = await rpc<Site>('site_public', { p_kind: kind, p_slug: page, p_locale: lang });
     const c = one.items[0]?.content; if (!c?.blocks?.length) return;
@@ -170,5 +212,5 @@ async function cms() {
   } catch { /* backend unreachable: the page keeps the text it was built with */ }
 }
 
-function start() { menu(); motion(); hero(); waitlist(); contact(); unsubscribe(); faqSearch(); void cms(); }
+function start() { menu(); motion(); hero(); waitlist(); contact(); teach(); unsubscribe(); faqSearch(); void cms(); visit(); }
 document.addEventListener('astro:page-load', start);

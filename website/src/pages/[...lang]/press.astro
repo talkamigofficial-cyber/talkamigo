@@ -1,0 +1,27 @@
+---
+// Press and brand: what TalkAmigo is in a few lines, the name, the app icon and the colours. No company or founder details until they exist.
+import Base from '../../layouts/Base.astro';
+import H from '../../components/H.astro';
+import { dict, href, langOf, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const lang = langOf(Astro.params.lang), t = dict(lang), x = t.press;
+---
+<Base lang={lang} page="press" title={t.nav.press} desc={x.p}>
+  <div class="wrap">
+    <div class="phead"><span class="eyebrow">{x.eyebrow}</span><h1 data-cms="title"><H h={x.h} /></h1><p class="lede" data-cms="lede">{x.p}</p></div>
+    <div class="press">
+      <section class="stack"><h2>{x.aboutH}</h2><p class="lede">{x.about}</p></section>
+      <section class="stack"><h2>{x.nameH}</h2>
+        <div class="sigs" translate="no"><span class="sig">Talk<b>Amigo</b></span><span class="sig dark">Talk<b>Amigo</b></span></div>
+        <ul class="ticks">{x.name.map((n) => <li>{n}</li>)}</ul></section>
+      <section class="stack"><h2>{x.logoH}</h2><p class="lede">{x.logoP}</p>
+        <img class="picon" src="/img/icon-560.webp" alt={x.logoAlt} width="160" height="160" loading="lazy" />
+        <a class="btn" href="/img/talkamigo-icon-1024.png" download="talkamigo-icon.png" data-astro-reload style="justify-self:start">{x.download}</a></section>
+      <section class="stack"><h2>{x.coloursH}</h2>
+        <div class="swatches">{x.colours.map(([n, hex], i) => <div class="sw"><span class={'c c' + i}></span><b>{n}</b><code translate="no">{hex}</code></div>)}</div></section>
+      <section class="stack"><h2>{x.rulesH}</h2><ul class="ticks">{x.rules.map((n) => <li>{n}</li>)}</ul></section>
+      <section class="stack"><h2>{x.contactH}</h2><p class="lede">{x.contactP}</p><a class="btn" href={href(lang, 'contact')} style="justify-self:start">{x.contact}</a></section>
+    </div>
+    <div class="cms" data-cms="extra"></div>
+  </div>
+</Base>

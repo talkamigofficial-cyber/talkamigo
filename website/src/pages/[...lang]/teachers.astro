@@ -3,9 +3,10 @@ import Base from '../../layouts/Base.astro';
 import H from '../../components/H.astro';
 import Phone from '../../components/Phone.astro';
 import Waitlist from '../../components/Waitlist.astro';
-import { dict, langOf, langPaths } from '../../i18n';
+import { dict, href, langOf, langPaths } from '../../i18n';
+import { countries } from '../../data/countries';
 export const getStaticPaths = langPaths;
-const lang = langOf(Astro.params.lang), t = dict(lang), x = t.teachers;
+const lang = langOf(Astro.params.lang), t = dict(lang), x = t.teachers, f = t.teachForm;
 ---
 <Base lang={lang} page="teachers" title={t.nav.teachers} desc={x.p}>
   <div class="wrap">
@@ -15,6 +16,20 @@ const lang = langOf(Astro.params.lang), t = dict(lang), x = t.teachers;
     </section>
     <ol class="steps3">{x.steps.map(([h, p]) => <li><h3>{h}</h3><p>{p}</p></li>)}</ol>
     <section class="band tight"><h2>{x.getH}</h2><div class="tiles">{x.get.map(([h, p]) => <div class="tile rise"><h3>{h}</h3><p>{p}</p></div>)}</div></section>
+    <section class="band tight" id="teach" style="padding-top:0"><h2>{f.h}</h2><p class="lede" style="margin-block:14px 28px">{f.p}</p>
+      <form class="form" id="teachForm" novalidate data-ok={f.ok} data-bad={f.bad} data-need-consent={f.needConsent} data-busy={f.busy} data-fail={f.fail} data-sending={f.sending}>
+        <label>{f.name}<input name="name" autocomplete="name" maxlength="80" required /></label>
+        <label>{f.email}<input name="email" type="email" inputmode="email" autocomplete="email" maxlength="200" required /></label>
+        <label>{f.teaches}<input name="teaches" maxlength="120" placeholder={f.teachesPh} required /></label>
+        <label>{f.experience}<select name="experience"><option value="">{f.choose}</option>{Object.entries(f.exp).map(([k, v]) => <option value={k}>{v}</option>)}</select></label>
+        <label>{f.country}<select name="country" autocomplete="country"><option value="">{f.choose}</option>{countries(lang).map(([c, n]) => <option value={c}>{n}</option>)}</select></label>
+        <label>{f.note}<textarea name="note" maxlength="1000" style="min-height:110px"></textarea></label>
+        <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off" /></label></div>
+        <label class="agree dark"><input type="checkbox" name="consent" /> <span>{f.consent}</span></label>
+        <button class="btn" type="submit" style="justify-self:start">{f.send}</button>
+        <p class="msg" id="tMsg" role="status" aria-live="polite"></p>
+        <a class="link" href={href(lang, 'legal/privacy')}>{t.wait.privacy}</a>
+      </form></section>
     <div class="cms" data-cms="extra"></div>
   </div>
   <Waitlist t={t} />

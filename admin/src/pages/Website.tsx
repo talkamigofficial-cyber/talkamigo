@@ -5,9 +5,11 @@ import { can, explain, rpc, supabase, type Me } from '../api';
 import { SUPABASE_URL } from '../config';
 import { Confirm, Notice, Page, useLoad, when } from '../ui';
 import { Waitlist } from './Waitlist';
+import { Visitors } from './Visitors';
+import { TeacherInterest } from './TeacherInterest';
 
 type Item = { id: string; kind: string; slug: string; locale: string; title: string | null; version: number; published_at: string | null; publish_at: string | null; updated_at: string; changed: boolean; live: boolean; updated_by: string | null };
-type Settings = { maintenance?: boolean; maintenance_message?: string; brand?: { color?: string; tagline?: string }; nav?: Link[]; footer?: Link[]; locales?: string[]; contact_email?: string };
+type Settings = { maintenance?: boolean; maintenance_message?: string; brand?: { color?: string; tagline?: string }; nav?: Link[]; footer?: Link[]; locales?: string[]; contact_email?: string; show_prices?: boolean };
 type Link = { label: string; url: string };
 type List = { settings: Settings; items: Item[]; new_enquiries: number | null };
 type Block = { type: string; [k: string]: string };
@@ -27,7 +29,7 @@ const BLOCKS: Record<string, { label: string; fields: [key: string, label: strin
   faq: { label: 'Questions and answers', fields: [['title', 'Heading', 'text'], ['items', 'One per line:  Question | Answer', 'lines']] },
   cta: { label: 'Call to action', fields: [['title', 'Heading', 'text'], ['button', 'Button label', 'text'], ['url', 'Button link', 'url']] },
 };
-const TABS = [['content', 'Content'], ['settings', 'Site settings'], ['media', 'Pictures'], ['enquiries', 'Enquiries'], ['waitlist', 'Waiting list']] as const;
+const TABS = [['content', 'Content'], ['settings', 'Site settings'], ['media', 'Pictures'], ['enquiries', 'Enquiries'], ['waitlist', 'Waiting list'], ['teachers', 'Teacher interest'], ['visitors', 'Visitors']] as const;
 
 export function Website({ me }: { me: Me }) {
   const [tab, setTab] = useState<string>('content');
@@ -39,7 +41,7 @@ export function Website({ me }: { me: Me }) {
     <Page title="Website" about="Everything visitors read on the public website. Nothing goes live until someone with the publish permission presses Publish."
       actions={tab === 'content' && (can(me, 'website.edit') || can(me, 'website.translate')) ? <button className="btn primary" onClick={() => setOpen('new')}>New page or post</button> : undefined}>
       <div className="tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={'btn small' + (tab === k ? ' primary' : '')} onClick={() => setTab(k)}>{l}{k === 'enquiries' && n > 0 ? ` (${n})` : ''}</button>)}</div>
-      <Notice kind="info">The public website (the <code>website/</code> folder) reads what is published here: banners, legal texts, the page called “faq”, extra blocks on pages named home, features, languages, community, plans, safety, teachers, about, contact, plus Site settings (maintenance mode, contact email). It is still a private preview.</Notice>
+      <Notice kind="info">The public website (the <code>website/</code> folder) reads what is published here: banners, legal texts, the page called “faq”, extra blocks on pages named home, features, languages, community, plans, safety, teachers, about, contact, plus Site settings (maintenance mode, contact email, whether prices are shown). It is still a private preview.</Notice>
       {list.error && <Notice>{list.error}</Notice>}
       {list.data?.settings.maintenance && <Notice>Maintenance mode is ON: visitors would see the maintenance message instead of the website.</Notice>}
       {tab === 'content' && (
@@ -57,6 +59,8 @@ export function Website({ me }: { me: Me }) {
       {tab === 'media' && <Media me={me} />}
       {tab === 'enquiries' && <Enquiries me={me} onChange={() => list.reload()} />}
       {tab === 'waitlist' && <Waitlist me={me} />}
+      {tab === 'teachers' && <TeacherInterest me={me} />}
+      {tab === 'visitors' && <Visitors />}
     </Page>
   );
 }
@@ -198,6 +202,11 @@ function SiteSettings({ me, start, onSaved }: { me: Me; start: Settings; onSaved
         <h2>Maintenance mode</h2>
         <label className="check"><input type="checkbox" checked={!!s.maintenance} onChange={(e) => setS({ ...s, maintenance: e.target.checked })} /> Show the maintenance message instead of the website</label>
         <label>Message<input value={s.maintenance_message ?? ''} maxLength={200} onChange={(e) => setS({ ...s, maintenance_message: e.target.value })} /></label>
+      </div>
+      <div className="card">
+        <h2>Prices</h2>
+        <label className="check"><input type="checkbox" checked={!!s.show_prices} onChange={(e) => setS({ ...s, show_prices: e.target.checked })} /> Show membership prices on the website's Memberships page</label>
+        <p className="muted small">The amounts are the reference prices in Plans, gifts &amp; coins. The website says they are a guide and that the App Store or Google Play shows the final price. Change an amount there, not here.</p>
       </div>
       <div className="card">
         <h2>Brand</h2>

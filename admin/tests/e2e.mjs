@@ -147,6 +147,17 @@ try {
   q("insert into site_waitlist (email, consent_at, locale) values ('e2e-btn@waittest.invalid', now(), 'en');");
   await o.page.click('button:has-text("Refresh")'); await o.page.waitForSelector('td:has-text("e2e-btn@waittest.invalid")', { timeout: 15000 });
   t('waiting list: Refresh button loads new sign-ups', true);
+  // teacher interest and visitor numbers (both from the public website)
+  q("insert into site_teacher_interest (name, email, teaches, note) values ('E2E Teacher', 'e2e-teach@waittest.invalid', 'Spanish', 'hello from the test');");
+  await o.page.click('[role=tab]:has-text("Teacher interest")'); await o.page.waitForSelector('td:has-text("e2e-teach@waittest.invalid")');
+  await o.page.selectOption('select[aria-label="Status for E2E Teacher"]', 'contacted');
+  await o.page.waitForFunction(() => document.querySelector('select[aria-label="Status for E2E Teacher"]')?.value === 'contacted');
+  t('teacher interest: listed, status saved on the server', q("select status from site_teacher_interest where email='e2e-teach@waittest.invalid'")[0].status === 'contacted');
+  q("insert into site_visits (path, locale, ref, device, views, entries) values ('/zz-e2e/', 'en', 'e2e.example', 'phone', 3, 1) on conflict do nothing;");
+  await o.page.click('[role=tab]:has-text("Visitors")'); await o.page.waitForSelector('text=/zz-e2e/');
+  t('visitors: pages and arrival sites from the real counts', (await o.page.textContent('.page')).includes('e2e.example'));
+  await o.page.click('[role=tab]:has-text("Site settings")'); await o.page.waitForSelector('text=Show membership prices');
+  t('site settings: prices switch is there', true);
   t('owner pages: nothing scrolls sideways', await noSideScroll(o.page));
 
   // 3. finance: fewer sections, and the server refuses the rest
@@ -196,7 +207,7 @@ finally {
   await browser.close(); try { process.kill(-server.pid); } catch {}
   q(`update app_config set value='${before}'::jsonb where key='cashouts_per_month';`);
   q("delete from admin_audit_log where action='app_config.update' and target='cashouts_per_month' and at > now() - interval '10 minutes';");
-  q("delete from site_waitlist where email like 'e2e-%@waittest.invalid';");
+  q("delete from site_waitlist where email like 'e2e-%@waittest.invalid'; delete from site_teacher_interest where email like 'e2e-%@waittest.invalid'; delete from site_visits where path = '/zz-e2e/';");
   clean();
 }
 console.log(`${pass} / ${pass + fail} passed`); process.exit(fail ? 1 : 0);

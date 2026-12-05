@@ -2,9 +2,10 @@
 // Shared frame of every page: head (SEO, languages), top bar, menu, footer, page-to-page transitions.
 import { ClientRouter } from 'astro:transitions';
 import '../styles/site.css';
+import '../styles/extra.css';
 import { LIVE } from '../config';
 import { LOCALES, dict, href } from '../i18n';
-const { lang, page = '', title, desc, kind = 'page', cms = page } = Astro.props as { lang: string; page?: string; title?: string; desc?: string; kind?: string; cms?: string };
+const { lang, page = '', title, desc, kind = 'page', cms = page, noindex = false } = Astro.props as { lang: string; page?: string; title?: string; desc?: string; kind?: string; cms?: string; noindex?: boolean };
 const t = dict(lang);
 const full = title ? `${title} · TalkAmigo` : t.meta.title;
 const description = desc ?? t.meta.desc;
@@ -20,7 +21,7 @@ const join = page === '' ? '#waitlist' : href(lang) + '#waitlist';
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>{full}</title>
   <meta name="description" content={description} />
-  {!LIVE && <meta name="robots" content="noindex, nofollow" />}
+  {(!LIVE || noindex) && <meta name="robots" content="noindex, nofollow" />}
   <link rel="canonical" href={url(lang)} />
   {LOCALES.map((l) => <link rel="alternate" hreflang={l} href={url(l)} />)}
   <link rel="alternate" hreflang="x-default" href={url('en')} />
@@ -64,7 +65,7 @@ const join = page === '' ? '#waitlist' : href(lang) + '#waitlist';
   <footer>
     <div class="wrap">
       <div class="fgrid">
-        <div><b translate="no">TalkAmigo</b><a href={href(lang, 'features')}>{t.nav.features}</a><a href={href(lang, 'languages')}>{t.nav.languages}</a><a href={href(lang, 'plans')}>{t.nav.plans}</a><a href={href(lang, 'teachers')}>{t.nav.teachers}</a><a href={href(lang, 'about')}>{t.nav.about}</a></div>
+        <div><b translate="no">TalkAmigo</b><a href={href(lang, 'features')}>{t.nav.features}</a><a href={href(lang, 'languages')}>{t.nav.languages}</a><a href={href(lang, 'plans')}>{t.nav.plans}</a><a href={href(lang, 'teachers')}>{t.nav.teachers}</a><a href={href(lang, 'about')}>{t.nav.about}</a><a href={href(lang, 'press')}>{t.nav.press}</a></div>
         <div><b>{t.footer.safety}</b><a href={href(lang, 'safety')}>{t.nav.safety}</a><a href={href(lang, 'community')}>{t.nav.community}</a><a href={href(lang, 'legal/guidelines')}>{t.legal.docs.guidelines}</a></div>
         <div><b>{t.footer.help}</b><a href={href(lang, 'help')}>{t.nav.help}</a><a href={href(lang, 'contact')}>{t.nav.contact}</a></div>
         <div><b>{t.footer.legal}</b><a href={href(lang, 'legal/terms')}>{t.legal.docs.terms}</a><a href={href(lang, 'legal/privacy')}>{t.legal.docs.privacy}</a><a href={href(lang, 'legal/cookies')}>{t.legal.docs.cookies}</a></div>

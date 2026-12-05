@@ -1,0 +1,21 @@
+---
+// Where shared links land (a room, a profile, a Flick, a lesson, a club): /room/?id=…, /user/?id=…, /flick/?id=…, /lesson/?id=…, /club/?id=…
+// Until the app is out there is nothing to open, so the page says so and offers the waiting list. These pages are never listed for search engines.
+import Base from '../../layouts/Base.astro';
+import Waitlist from '../../components/Waitlist.astro';
+import { LOCALES, dict, href, langOf } from '../../i18n';
+export const getStaticPaths = () => LOCALES.flatMap((l) => ['room', 'user', 'flick', 'lesson', 'club'].map((kind) => ({ params: { lang: l === 'en' ? undefined : l, kind } })));
+const lang = langOf(Astro.params.lang), t = dict(lang), kind = Astro.params.kind as string, o = t.open;
+---
+<Base lang={lang} page={kind} cms="" title={o.kinds[kind]} desc={o.p} noindex>
+  <div class="wrap">
+    <div class="phead stack openp">
+      <img src="/img/icon-192.png" alt="" width="84" height="84" />
+      <span class="note">{o.soon}</span>
+      <h1>{o.kinds[kind]}</h1>
+      <p class="lede">{o.p}</p>
+      <div class="row2"><a class="btn" href="#waitlist">{t.nav.join}</a><a class="link" href={href(lang)}>{o.what}</a></div>
+    </div>
+  </div>
+  <Waitlist t={t} />
+</Base>
