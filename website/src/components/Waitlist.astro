@@ -2,8 +2,9 @@
 import type { Dict } from '../i18n';
 import { href } from '../i18n';
 import { countries } from '../data/countries';
+import { learnable } from '../data/languages';
 const { t } = Astro.props as { t: Dict };
-const w = t.wait;
+const w = t.wait, langs = learnable(t.lang);
 ---
 <section class="band" id="waitlist" style="padding-top:0">
   <div class="wrap">
@@ -21,7 +22,7 @@ const w = t.wait;
         </div>
         <div class="rowsel">
           <label class="f">{w.learning}
-            <select id="wlLearning" name="learning"><option value="">{w.choose}</option>{t.learnLangs.map(([c, n]) => <option value={c}>{n}</option>)}</select>
+            <select id="wlLearning" name="learning"><option value="">{w.choose}</option><optgroup label={w.popular}>{langs.popular.map(([c, n]) => <option value={c}>{n}</option>)}</optgroup><optgroup label={w.allLangs}>{langs.rest.map(([c, n]) => <option value={c}>{n}</option>)}</optgroup></select>
           </label>
           <label class="f">{w.country}
             <select name="country" autocomplete="country"><option value="">{w.choose}</option>{countries(t.lang).map(([c, n]) => <option value={c}>{n}</option>)}</select>

@@ -5,12 +5,13 @@ import Phone from '../../components/Phone.astro';
 import Waitlist from '../../components/Waitlist.astro';
 import { dict, href, langOf, langPaths } from '../../i18n';
 import { getPlans } from '../../data/plans';
+import { chips } from '../../data/languages';
 export const getStaticPaths = langPaths;
 const lang = langOf(Astro.params.lang), t = dict(lang);
 const plans = await getPlans();
 const icons = ['M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.800-1.200-8-4.500-8-9V6z', 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M5.600 5.600l12.800 12.800', 'M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21zM12 7a2.500 2.500 0 1 0 0 5a2.500 2.500 0 0 0 0-5'];
 const people = ['woman-phone', 'man-headphones', 'woman-brick', 'man-portrait', 'man-street', 'man-forest'];
-const first = t.learnLangs.filter(([c]) => c !== lang).slice(0, 4);
+const first = chips(lang);
 ---
 <Base lang={lang} page="" cms="home">
   <section class="hero">
@@ -24,6 +25,7 @@ const first = t.learnLangs.filter(([c]) => c !== lang).slice(0, 4);
           <span id="picklabel">{t.hero.learning}</span>
           <div class="chips" role="group" aria-labelledby="picklabel" id="chips">
             {first.map(([c, n, a, b], i) => <button type="button" class="chip" data-code={c} data-a={a} data-b={b} aria-pressed={i === 0 ? 'true' : 'false'}>{n}</button>)}
+            <a class="chip more" href="#waitlist">{t.hero.more}</a>
           </div>
         </div>
         <a class="soon" href="#waitlist">{t.nav.join}</a>

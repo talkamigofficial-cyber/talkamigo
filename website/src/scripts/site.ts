@@ -44,7 +44,7 @@ function motion() {
 
 /* ── hero: "I'm learning" chips change the greeting bubbles and pre-fill the waitlist ── */
 function hero() {
-  const chips = $$<HTMLButtonElement>('#chips .chip');
+  const chips = $$<HTMLButtonElement>('#chips button.chip');
   chips.forEach((b) => (b.onclick = () => {
     chips.forEach((c) => c.setAttribute('aria-pressed', String(c === b)));
     const b1 = $('#bub1'), b3 = $('#bub3'); if (b1) b1.textContent = b.dataset.a!; if (b3) b3.textContent = b.dataset.b!;

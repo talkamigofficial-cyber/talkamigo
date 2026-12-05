@@ -120,6 +120,13 @@ for (const l of ['', 'fr/', 'es/']) {
   t('preview: robots.txt still blocks search engines', rb.includes('Disallow: /') && !rb.includes('Allow: /\n'));
   { const sp = await open('/es/'); const og = await sp.getAttribute('meta[property="og:image"]', 'content'); const r = await fetch(BASE + new URL(og).pathname);
     t('share picture: each language has its own, and the file is there', og.endsWith('/img/share-es.jpg') && r.ok && r.headers.get('content-type').includes('jpeg') && (await sp.getAttribute('meta[name="twitter:card"]', 'content')) === 'summary_large_image', og); await sp.close(); }
+  { const lp = await open('/fr/'); const o = await lp.$$eval('#wlLearning option', (x) => x.map((e) => [e.value, e.textContent]));
+    t('waiting list offers all 50 languages, named in the page language', o.length === 51 && o.some(([v, n]) => v === 'ko' && n === 'Coréen') && o.some(([v, n]) => v === 'zh' && n === 'Chinois (mandarin)') && new Set(o.map((x) => x[0])).size === 51 && o.slice(1).every(([v]) => /^[a-z]{2,3}$/.test(v)), o.length);
+    const ch = await lp.$$eval('#chips button.chip', (x) => x.map((e) => e.dataset.code).join());
+    t('hero chips: popular languages except the page language, with Korean and Mandarin', ch === 'es,en,ja,ko,zh,de', ch);
+    await lp.click('#chips button[data-code=ko]');
+    t('picking Korean changes the greeting and pre-fills the form', (await lp.textContent('#bub1')) === '안녕하세요' && (await lp.inputValue('#wlLearning')) === 'ko');
+    await lp.click('#chips a.more'); t('"More languages" goes to the form', lp.url().endsWith('#waitlist')); await lp.close(); }
   const p = await open('/fr/room/?id=abc123');
   t('a shared room link lands on a page with the waiting list (French)', await p.evaluate(() => document.querySelector('main h1').textContent === 'Un salon sur TalkAmigo' && !!document.querySelector('#wl') && document.querySelector('meta[name=robots]').content.includes('noindex')));
   await p.goto(BASE + '/press/', { waitUntil: 'networkidle' });

@@ -33,3 +33,6 @@
 .openp img{border-radius:20px}
 .openp h1{font-size:clamp(34px,6.5vw,60px);margin-top:0}
 .row2{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;margin-top:6px}
+
+/* "More languages" chip in the hero: a link to the waiting-list form, where all 50 are listed */
+.chip.more{display:inline-flex;align-items:center;background:transparent;border-style:dashed}
