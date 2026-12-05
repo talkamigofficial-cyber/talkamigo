@@ -38,7 +38,7 @@ const en = {
     app: ['English', 'Français', 'Español', 'Português', 'Deutsch', 'Italiano', '日本語', 'العربية'],
     learnH: 'Learn any language people speak', learnP: 'Choose up to three languages you are learning, each with its own level from A1 to C2. Partners, rooms, Flicks and lessons follow your choice.',
     levels: [['A1 · A2', 'Beginner'], ['B1 · B2', 'Intermediate'], ['C1 · C2', 'Advanced']],
-    siteH: 'This website', siteP: 'Available in English, French and Spanish for now. More languages will follow once each translation has been checked by a native speaker.' },
+    siteH: 'This website', siteP: "You can read this website in several languages: choose yours with the globe at the top of the page. Native speakers are still checking the translations, so tell us if something reads wrong." },
   community: { eyebrow: 'Community', h: ['Kind, curious, ', 'and here to practise.'], p: 'TalkAmigo is for people who want to learn a language and help someone else learn theirs.',
     values: [['Help each other', 'Correct kindly. Everyone here is learning something.'], ['Be yourself', 'Real name or nickname, real photo of you, real conversations.'], ['Respect', 'No harassment, hate, sexual content or scams. TalkAmigo is not a dating app.'], ['Speak up', 'If something feels wrong, report it. Reports are private.']],
     rulesH: 'Community guidelines', rulesP: 'The full guidelines are being finalised and will be published here before TalkAmigo launches.', rulesLink: 'Read the guidelines' },

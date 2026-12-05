@@ -5,7 +5,8 @@ const POPULAR = ['fr', 'es', 'en', 'ja', 'ko', 'zh', 'de', 'pt', 'it', 'ar'];
 const REST = ['yue', 'ru', 'tr', 'hi', 'ur', 'bn', 'pa', 'ta', 'nl', 'pl', 'sv', 'no', 'da', 'fi', 'el', 'he', 'fa', 'uk', 'ro', 'cs', 'hu', 'ca', 'vi', 'th', 'id', 'ms', 'fil',
   'sw', 'yo', 'ig', 'ha', 'am', 'so', 'zu', 'af', 'sq', 'sr', 'hr', 'bg', 'ht'];
 // "Chinese" alone is unclear next to Cantonese, so Mandarin is spelled out like in the app.
-const MANDARIN: Record<string, string> = { en: 'Chinese (Mandarin)', fr: 'Chinois (mandarin)', es: 'Chino (mandarín)' };
+const MANDARIN: Record<string, string> = { en: 'Chinese (Mandarin)', fr: 'Chinois (mandarin)', es: 'Chino (mandarín)',
+  de: 'Chinesisch (Mandarin)', it: 'Cinese (mandarino)', pt: 'Chinês (mandarim)', ja: '中国語（普通話）', ar: 'الصينية (الماندرين)' };
 // A greeting and "how are you?" in each language offered as a chip in the hero. These are in the language itself, never translated.
 const GREET: Record<string, [string, string]> = {
   fr: ['Bonjour !', 'Ça va ?'], es: ['¡Hola!', '¿Qué tal?'], en: ['Hello!', 'How are you?'], ja: ['こんにちは', '元気？'], ko: ['안녕하세요', '잘 지내요?'],
@@ -26,4 +27,6 @@ export function chips(lang: string, n = 6): [string, string, string, string][] {
   const name = namer(lang);
   return POPULAR.filter((c) => c !== lang).slice(0, n).map((c) => [c, name(c), ...GREET[c]]);
 }
+/** "Hello!" in the language the page is written in (the speech bubble next to the hero photos). */
+export const hello = (lang: string): string => (GREET[lang] ?? GREET.en)[0];
 export const LEARNABLE_COUNT = POPULAR.length + REST.length;

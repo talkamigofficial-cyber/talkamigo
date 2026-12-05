@@ -1,0 +1,20 @@
+{
+  "msgs": [
+    { "f": "them", "t": "Ciao! Che fai questa domenica?", "tr": "" },
+    { "f": "me", "t": "Vado a il parco con il mio cane e poi cucino." },
+    { "f": "fix", "wrong": "Vado a il parco", "right": "Vado al parco", "note": "«a» e «il» si uniscono: diventano «al»." },
+    { "f": "them", "t": "Il tuo italiano è già molto buono!", "tr": "" }
+  ],
+  "room": { "title": "Caffè italiano: programmi per il weekend", "topic": "Chiacchiere al caffè" },
+  "bios": {
+    "partner": "Designer di prodotto a Roma. Scambio italiano con inglese, anche con messaggi vocali.",
+    "camille": "Appassionata di cinema e di cucina di casa. Ti aiuto con il francese se mi aiuti a sembrare meno un libro di testo in inglese.",
+    "elodie": "Insegnante di francese verificata. Il francese di tutti i giorni, per viaggiare e mangiare.",
+    "pablo": "Insegnante di spagnolo verificato. Grammatica senza mal di testa.",
+    "lea": "Insegnante di francese verificata. La grammatica che finalmente si capisce."
+  },
+  "flick": { "text": "Oggi ho ordinato un caffè in italiano per la prima volta.", "cap": "Piccola vittoria in un bar di Roma. Grazie, Giulia, per la pratica!" },
+  "lessons": { "t1": ["Falsi amici: evita gli errori", "Falsi amici"], "t2": ["Tapas: ordina come in un bar del posto", "Cibo"] },
+  "greeting": "Ciao a tutti!",
+  "writeIn": "Scrivi in italiano…"
+}

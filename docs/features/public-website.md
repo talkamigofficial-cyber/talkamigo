@@ -21,7 +21,7 @@ waiting list → new `site_waitlist` table with `site_waitlist_join` / `site_wai
 navigation, forms against the dev database, admin-published content, maintenance mode, backend down, reduced motion, keyboard).
 
 **Not done yet:** deployment, domain, confirmation / launch emails (needs an email service: a paid-service decision), visitor analytics
-(needs a consent decision), native-speaker review of French and Spanish, lawyer-reviewed legal texts, company details in the footer,
+(needs a consent decision), native-speaker review of all seven translations (French, Spanish, Portuguese, German, Italian, Japanese, Arabic), lawyer-reviewed legal texts, company details in the footer,
 final photos, plan text translations editable in admin, Open Graph share image, sitemap (added at launch).
 
 ## Added 5 Dec 2026
@@ -52,4 +52,9 @@ pages, arrival sites, language, screen; refreshes by itself). Waiting list refre
 **Share image:** founder chose the red one (5 Dec). One per language (`public/img/share-<lang>.jpg`, made by `tools/share-image.cjs`).
 
 **Still not done:** domain, emails to the waiting list,
-native-speaker review of French and Spanish, lawyer-reviewed legal texts, company details, final photos.
+native-speaker review of all seven translations (French, Spanish, Portuguese, German, Italian, Japanese, Arabic), lawyer-reviewed legal texts, company details, final photos.
+
+## Site languages (5 Dec 2026)
+The site is written in the app's eight languages: English at `/`, then `/fr/`, `/es/`, `/pt/`, `/de/`, `/it/`, `/ja/`, `/ar/` (right to left).
+Each has its own phone screens (`public/screens/<code>/`, example content from `tools/screens/<code>.json`) and share image (`public/img/share-<code>.jpg`).
+Portuguese uses the app's Brazilian wording. The translations were written without a native speaker and each file says so at the top; the translators' notes on uncertain wordings are in the session report of that day. The waiting list's "I'm learning" list holds the app's 50 languages (`src/data/languages.ts`).

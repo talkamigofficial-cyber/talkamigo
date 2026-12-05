@@ -8,15 +8,15 @@ const b = await chromium.launch();
 const errs = [];
 const open = async (path, opt = {}) => { const p = await b.newPage({ viewport: { width: 390, height: 844 }, ...opt }); p.on('pageerror', (e) => errs.push(path + ' ' + e)); p.on('console', (m) => m.type() === 'error' && errs.push(path + ' ' + m.text())); await p.goto(BASE + path, { waitUntil: 'networkidle' }); return p; };
 
-// 1. every page, three languages, small phone: nothing wider than the screen, one h1, a title, noindex while in preview
+// 1. every page, every site language, small phone: nothing wider than the screen, one h1, a title, noindex while in preview
 const pages = ['', 'features/', 'languages/', 'community/', 'plans/', 'safety/', 'teachers/', 'about/', 'help/', 'contact/', 'press/', 'room/', 'user/', 'flick/', 'lesson/', 'club/', 'unsubscribe/', 'legal/terms/', 'legal/privacy/', 'legal/guidelines/', 'legal/cookies/'];
-for (const l of ['', 'fr/', 'es/']) {
+for (const l of ['', 'fr/', 'es/', 'pt/', 'de/', 'it/', 'ja/', 'ar/']) {
   let bad = [];
   const p = await open('/' + l, { viewport: { width: 320, height: 568 } });
   for (const pg of pages) {
     await p.goto(BASE + '/' + l + pg, { waitUntil: 'networkidle' });
-    const r = await p.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, h1: document.querySelectorAll('main h1').length, title: document.title, lang: document.documentElement.lang, robots: document.querySelector('meta[name=robots]')?.content ?? '', alt: document.querySelectorAll('link[rel=alternate][hreflang]').length, noalt: [...document.querySelectorAll('main img:not([alt])')].length }));
-    if (r.over > 0 || r.h1 !== 1 || !r.title.includes('TalkAmigo') || r.lang !== (l.slice(0, 2) || 'en') || !r.robots.includes('noindex') || r.alt !== 4 || r.noalt) bad.push(pg + JSON.stringify(r));
+    const r = await p.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, h1: document.querySelectorAll('main h1').length, title: document.title, lang: document.documentElement.lang, dir: document.documentElement.dir, robots: document.querySelector('meta[name=robots]')?.content ?? '', alt: document.querySelectorAll('link[rel=alternate][hreflang]').length, noalt: [...document.querySelectorAll('main img:not([alt])')].length }));
+    if (r.over > 0 || r.h1 !== 1 || !r.title.includes('TalkAmigo') || r.lang !== (l.slice(0, 2) || 'en') || !r.robots.includes('noindex') || r.alt !== 9 || r.dir !== (l === 'ar/' ? 'rtl' : 'ltr') || r.noalt) bad.push(pg + JSON.stringify(r));
   }
   t(`all ${pages.length} pages fit a 320px phone, one heading, right language (${l || 'en/'})`, bad.length === 0, bad.join(' | '));
   await p.close();
@@ -115,11 +115,15 @@ for (const l of ['', 'fr/', 'es/']) {
 // 8. added 5 Dec: sitemap, link pages, press page, prices, teacher form, page-view counting
 {
   const sm = await (await fetch(BASE + '/sitemap.xml')).text(), rb = await (await fetch(BASE + '/robots.txt')).text();
-  t('sitemap lists every public page in three languages', (sm.match(/<url>/g) || []).length === 45 && sm.includes('/fr/press/</loc>') && sm.includes('/es/legal/privacy/</loc>'), (sm.match(/<url>/g) || []).length);
+  t('sitemap lists every public page in eight languages', (sm.match(/<url>/g) || []).length === 120 && sm.includes('/ar/safety/</loc>') && sm.includes('/fr/press/</loc>') && sm.includes('/es/legal/privacy/</loc>'), (sm.match(/<url>/g) || []).length);
   t('sitemap leaves out link pages and unsubscribe', !/\/(room|user|flick|lesson|club|unsubscribe)\//.test(sm));
   t('preview: robots.txt still blocks search engines', rb.includes('Disallow: /') && !rb.includes('Allow: /\n'));
   { const sp = await open('/es/'); const og = await sp.getAttribute('meta[property="og:image"]', 'content'); const r = await fetch(BASE + new URL(og).pathname);
     t('share picture: each language has its own, and the file is there', og.endsWith('/img/share-es.jpg') && r.ok && r.headers.get('content-type').includes('jpeg') && (await sp.getAttribute('meta[name="twitter:card"]', 'content')) === 'summary_large_image', og); await sp.close(); }
+  for (const l of ['pt', 'de', 'it', 'ja', 'ar']) { const r = await fetch(BASE + `/img/share-${l}.jpg`); await r.arrayBuffer(); const c = await fetch(BASE + `/screens/${l}/chat.webp`); await c.arrayBuffer();
+    t(`${l}: own share picture and own phone screens`, r.ok && c.ok && c.headers.get('content-type').includes('webp')); }
+  { const ap = await open('/ar/'); const r = await ap.evaluate(() => ({ dir: getComputedStyle(document.body).direction, mark: getComputedStyle(document.querySelector('.mark')).direction, n: document.querySelectorAll('#langsel option').length, h: document.querySelector('.hero h1').textContent.trim() }));
+    t('Arabic: page reads right to left, the name TalkAmigo stays left to right, 8 languages in the picker', r.dir === 'rtl' && r.mark === 'ltr' && r.n === 8, JSON.stringify(r)); await ap.close(); }
   { const lp = await open('/fr/'); const o = await lp.$$eval('#wlLearning option', (x) => x.map((e) => [e.value, e.textContent]));
     t('waiting list offers all 50 languages, named in the page language', o.length === 51 && o.some(([v, n]) => v === 'ko' && n === 'Coréen') && o.some(([v, n]) => v === 'zh' && n === 'Chinois (mandarin)') && new Set(o.map((x) => x[0])).size === 51 && o.slice(1).every(([v]) => /^[a-z]{2,3}$/.test(v)), o.length);
     const ch = await lp.$$eval('#chips button.chip', (x) => x.map((e) => e.dataset.code).join());

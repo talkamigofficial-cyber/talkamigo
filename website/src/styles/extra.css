@@ -17,8 +17,8 @@
 .sig b{color:#E0101F;font-weight:800}
 .sig.dark{background:#0B0B0E;color:#fff;border-color:#0B0B0E}
 .ticks{list-style:none;padding:0;display:grid;gap:10px;color:var(--muted);font-size:17px;max-width:60ch}
-.ticks li{padding-left:18px;position:relative}
-.ticks li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--brand)}
+.ticks li{padding-inline-start:18px;position:relative}
+.ticks li::before{content:"";position:absolute;inset-inline-start:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--brand)}
 .picon{border-radius:36px;box-shadow:0 14px 40px rgba(62,3,9,.25)}
 .swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;max-width:620px}
 .sw{display:grid;gap:6px;font-size:15px}
@@ -36,3 +36,15 @@
 
 /* "More languages" chip in the hero: a link to the waiting-list form, where all 50 are listed */
 .chip.more{display:inline-flex;align-items:center;background:transparent;border-style:dashed}
+
+/* Right-to-left pages (Arabic): arrows point the other way; the name TalkAmigo, emails and codes keep their own direction. */
+[dir="rtl"] .link::after{content:" ‹"}
+[dir="rtl"] .mark,[dir="rtl"] [translate="no"]{direction:ltr;unicode-bidi:isolate}
+[dir="rtl"] input[type="email"]{direction:ltr;text-align:right}
+/* Japanese breaks lines between any two characters: keep phrases together where the browser can. */
+:lang(ja){line-break:strict}
+:lang(ja) :is(h1,h2,h3){word-break:auto-phrase}
+/* Long words (German compounds) and unbroken phrases never push the page wider than the screen. */
+h1,h2,h3,p,li,a,summary,label{overflow-wrap:anywhere}
+:lang(de) :is(h1,h2,h3){hyphens:auto}
+[dir="rtl"] .bub,[dir="rtl"] .hero h1{unicode-bidi:plaintext}

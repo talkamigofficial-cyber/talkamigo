@@ -38,7 +38,7 @@ const fr: Dict = {
     app: ['English', 'Français', 'Español', 'Português', 'Deutsch', 'Italiano', '日本語', 'العربية'],
     learnH: "Apprends n'importe quelle langue", learnP: "Choisis jusqu'à trois langues à apprendre, chacune avec son niveau de A1 à C2. Partenaires, salons, Flicks et cours suivent ton choix.",
     levels: [['A1 · A2', 'Débutant'], ['B1 · B2', 'Intermédiaire'], ['C1 · C2', 'Avancé']],
-    siteH: 'Ce site', siteP: "Disponible en anglais, français et espagnol pour l'instant. D'autres langues suivront, une fois chaque traduction relue par une personne dont c'est la langue maternelle." },
+    siteH: 'Ce site', siteP: "Tu peux lire ce site dans plusieurs langues : choisis la tienne avec le globe en haut de la page. Les traductions sont encore en cours de relecture par des personnes dont c'est la langue maternelle : dis-nous si quelque chose sonne faux." },
   community: { eyebrow: 'Communauté', h: ['Bienveillante, curieuse, ', 'et là pour pratiquer.'], p: "TalkAmigo s'adresse aux personnes qui veulent apprendre une langue et aider quelqu'un à apprendre la leur.",
     values: [["S'entraider", 'Corrige avec gentillesse. Ici, tout le monde apprend quelque chose.'], ['Rester soi-même', 'Vrai nom ou surnom, vraie photo de toi, vraies conversations.'], ['Le respect', "Pas de harcèlement, de haine, de contenu sexuel ni d'arnaques. TalkAmigo n'est pas une appli de rencontre."], ['En parler', 'Si quelque chose te semble anormal, signale-le. Les signalements sont privés.']],
     rulesH: 'Règles de la communauté', rulesP: 'Les règles complètes sont en cours de finalisation et seront publiées ici avant le lancement de TalkAmigo.', rulesLink: 'Lire les règles' },

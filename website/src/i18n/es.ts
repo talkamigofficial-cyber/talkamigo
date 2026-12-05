@@ -38,7 +38,7 @@ const es: Dict = {
     app: ['English', 'Français', 'Español', 'Português', 'Deutsch', 'Italiano', '日本語', 'العربية'],
     learnH: 'Aprende cualquier idioma', learnP: 'Elige hasta tres idiomas que estés aprendiendo, cada uno con su nivel de A1 a C2. Compañeros, salas, Flicks y clases siguen tu elección.',
     levels: [['A1 · A2', 'Principiante'], ['B1 · B2', 'Intermedio'], ['C1 · C2', 'Avanzado']],
-    siteH: 'Este sitio web', siteP: 'Disponible en inglés, francés y español por ahora. Añadiremos más idiomas cuando una persona nativa haya revisado cada traducción.' },
+    siteH: 'Este sitio web', siteP: "Puedes leer este sitio en varios idiomas: elige el tuyo con el globo de la parte superior de la página. Personas nativas siguen revisando las traducciones, así que avísanos si algo suena raro." },
   community: { eyebrow: 'Comunidad', h: ['Amable, curiosa ', 'y con ganas de practicar.'], p: 'TalkAmigo es para quienes quieren aprender un idioma y ayudar a otra persona a aprender el suyo.',
     values: [['Ayudarse', 'Corrige con amabilidad. Aquí todo el mundo está aprendiendo algo.'], ['Ser tú', 'Nombre real o apodo, una foto real tuya, conversaciones reales.'], ['Respeto', 'Nada de acoso, odio, contenido sexual ni estafas. TalkAmigo no es una app de citas.'], ['Avisar', 'Si algo no te parece bien, denúncialo. Las denuncias son privadas.']],
     rulesH: 'Normas de la comunidad', rulesP: 'Las normas completas se están terminando y se publicarán aquí antes del lanzamiento de TalkAmigo.', rulesLink: 'Leer las normas' },

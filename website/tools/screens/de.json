@@ -1,0 +1,20 @@
+{
+  "msgs": [
+    { "f": "them", "t": "Hallo! Was machst du am Sonntag?", "tr": "" },
+    { "f": "me", "t": "Ich gehe mit meinem Hund in den Park und dann ich koche." },
+    { "f": "fix", "wrong": "und dann ich koche", "right": "und dann koche ich", "note": "Nach „dann“ steht das Verb an zweiter Stelle." },
+    { "f": "them", "t": "Dein Deutsch ist richtig gut!", "tr": "" }
+  ],
+  "room": { "title": "Deutsches Café: Pläne fürs Wochenende", "topic": "Kaffeeklatsch" },
+  "bios": {
+    "partner": "Produktdesignerin aus Berlin. Ich tausche Deutsch gegen Englisch, gern per Sprachnachricht.",
+    "camille": "Ich liebe Kino und selbst gekochtes Essen. Ich helfe dir mit Französisch, wenn du mir hilfst, auf Englisch weniger nach Lehrbuch zu klingen.",
+    "elodie": "Geprüfte Lehrkraft für Französisch. Französisch aus dem Alltag, für Reisen und Essen.",
+    "pablo": "Geprüfte Lehrkraft für Spanisch. Grammatik ohne Kopfzerbrechen.",
+    "lea": "Geprüfte Lehrkraft für Französisch. Grammatik, die man endlich versteht."
+  },
+  "flick": { "text": "Heute habe ich zum ersten Mal einen Kaffee auf Deutsch bestellt.", "cap": "Kleiner Erfolg in einem Café in Berlin. Danke, Lena, fürs Üben!" },
+  "lessons": { "t1": ["Falsche Freunde: Fehler vermeiden", "Falsche Freunde"], "t2": ["Tapas: Bestellen wie in der Bar vor Ort", "Essen"] },
+  "greeting": "Hallo zusammen!",
+  "writeIn": "Schreib auf Deutsch…"
+}

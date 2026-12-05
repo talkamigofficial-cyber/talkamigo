@@ -15,7 +15,7 @@ const url = (l: string) => new URL(href(l, page), Astro.site).href;
 const join = page === '' ? '#waitlist' : href(lang) + '#waitlist';
 ---
 <!doctype html>
-<html lang={lang}>
+<html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

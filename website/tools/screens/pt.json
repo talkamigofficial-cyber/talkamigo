@@ -1,0 +1,20 @@
+{
+  "msgs": [
+    { "f": "them", "t": "Olá! Quais são os planos para domingo?", "tr": "" },
+    { "f": "me", "t": "Vou ao parque com o meu cão e depois sou em casa." },
+    { "f": "fix", "wrong": "depois sou em casa", "right": "depois fico em casa", "note": "Com lugares, usa-se «ficar» ou «estar», e não «ser»." },
+    { "f": "them", "t": "Esse português está ótimo!", "tr": "" }
+  ],
+  "room": { "title": "Café português: planos de fim de semana", "topic": "Conversa de café" },
+  "bios": {
+    "partner": "Designer de produto. Troco português por inglês com mensagens de voz.",
+    "camille": "Fã de cinema e de comida caseira. Ajudo com o francês em troca de ajuda para o meu inglês parecer menos de manual.",
+    "elodie": "Professora de francês verificada. Francês do dia a dia para viajar e comer.",
+    "pablo": "Professor de espanhol verificado. Gramática sem dores de cabeça.",
+    "lea": "Professora de francês verificada. A gramática que finalmente se entende."
+  },
+  "flick": { "text": "Hoje pedi um café em português pela primeira vez.", "cap": "Pequena vitória num café de Lisboa. Agradeço ao Rafael pela prática!" },
+  "lessons": { "t1": ["Falsos amigos: evite os erros", "Falsos amigos"], "t2": ["Tapas: peça como num bar local", "Comida"] },
+  "greeting": "Olá, pessoal!",
+  "writeIn": "Escreva em português…"
+}

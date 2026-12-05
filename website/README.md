@@ -20,12 +20,12 @@ npm run check      # browser test of the built site (serve dist on :4321 first, 
 ## How it is put together
 | Where | What |
 |---|---|
-| `src/i18n/en.ts`, `fr.ts`, `es.ts` | All text. One file per language; `index.ts` lists the published languages. Add a language only after a native speaker checked it. |
+| `src/i18n/<code>.ts` | All text, one file per language (en, fr, es, pt, de, it, ja, ar); `index.ts` lists them. `ar` is right to left (set in `layouts/Base.astro`; use logical CSS such as `margin-inline-start`, never left/right). None of the translations has been checked by a native speaker yet: that is a launch task. |
 | `src/pages/[...lang]/` | One file per page; each is built for every language (`/`, `/fr/`, `/es/`). |
 | `src/layouts/Base.astro` | Head (SEO, language links), top bar, menu, footer, page-to-page transitions. |
 | `src/styles/site.css` | The design: the app's colours, light and dark, motion (off with Reduce Motion). |
 | `src/scripts/site.ts` | Menu, scroll effects, waiting-list and contact forms, and reading what the team published in the admin website. |
-| `public/screens/<lang>/` | Real app screens captured from the prototype in each language. Buttons AND example content (messages, bios, titles) are in that language. Re-make them with `tools/capture-screens.cjs`; add a block there for every new site language. |
+| `public/screens/<lang>/` | Real app screens captured from the prototype in each language. Buttons AND example content (messages, bios, titles) are in that language. Re-make them with `tools/capture-screens.cjs`; for a new site language add `tools/screens/<code>.json` (see `tools/screens/_template.md`) and a line in `WHO` in that script, then `tools/share-image.cjs <code>` for its share picture. |
 | `public/photos/` | CC0 stock photos (see `public/photos/CREDITS.md`). The people are models, and the site says so. |
 
 ## What the admin website controls (no code change, no redeploy)

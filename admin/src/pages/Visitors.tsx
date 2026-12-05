@@ -8,7 +8,7 @@ import { Notice, Stat, num, useLoad } from '../ui';
 type KN = { k: string; n: number };
 type Data = { days: number; views: number; entries: number; today: number; by_day: { day: string; views: number; entries: number }[]; by_path: KN[]; by_ref: KN[]; by_locale: KN[]; by_device: KN[] };
 const RANGES = [[7, '7 days'], [30, '30 days'], [90, '90 days']] as const;
-const LANG: Record<string, string> = { en: 'English', fr: 'French', es: 'Spanish' };
+const LANG: Record<string, string> = { en: 'English', fr: 'French', es: 'Spanish', de: 'German', it: 'Italian', pt: 'Portuguese', ja: 'Japanese', ar: 'Arabic' };
 const DEVICE: Record<string, string> = { phone: 'Phone', tablet: 'Tablet', desktop: 'Computer' };
 const shortDay = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
