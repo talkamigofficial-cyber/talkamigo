@@ -1,4 +1,4 @@
-// Japanese. Polite です/ます style. Editorial review done 7 Dec 2026.
+// Japanese. Polite です/ます style. Editorial review done 7 Dec 2026 (by an AI editor). A human native speaker has not signed it off yet.
 import type { Dict } from './en';
 const ja: Dict = {
   lang: 'ja', name: '日本語',
@@ -96,7 +96,7 @@ const ja: Dict = {
   maintenance: 'TalkAmigoを改善しています。まもなく戻ります。',
   notFound: { h: 'ページが見つかりません', p: 'このページは存在しないか、移動しました。', home: 'ホームに戻る' },
   teachForm: { h: '教えたい方はお知らせください', p: 'これは申し込みそのものではありません。連絡先を残していただければ、アプリ内で先生の申し込みの受け付けが始まったときにメールでお知らせします。',
-    name: 'お名前', email: 'メールアドレス', teaches: '教える言語', teachesPh: '例：スペイン語、カタルーニャ語', experience: '教えた経験（任意）', country: '国（任意）', note: '伝えておきたいこと（任意）', choose: '選択',
+    name: 'お名前', email: 'メールアドレス', teaches: '教える言語', teachesPh: '例：スペイン語、カタルーニャ語', experience: '教えた経験（任意）', country: '国（任意）', note: '伝えておきたいこと（任意）', choose: '選択してください',
     exp: { none: 'まだありません', under1: '1年未満', '1to3': '1〜3年', over3: '3年以上' },
     consent: 'はい、先生の申し込みの受け付けが始まったらメールを受け取ります。情報の削除はいつでも依頼できます。', send: '送信', sending: '送信中…',
     ok: 'ありがとうございます。先生の申し込みの受け付けが始まったら、メールでお知らせします。', bad: 'お名前、有効なメールアドレス、教える言語を入力してください。', needConsent: 'メールをお送りできるよう、チェックを入れてください。', busy: 'ただいまメッセージが集中しています。しばらくしてからもう一度お試しください。', fail: '送信できませんでした。接続を確認して、もう一度お試しください。' },

@@ -1,4 +1,4 @@
-// Arabic (Modern Standard, neutral wording where possible). Needs a check by a native speaker before the site goes public.
+// Arabic (Modern Standard, neutral wording where possible). Editorial review done 7 Dec 2026 (by an AI editor). A human native speaker has not signed it off yet.
 import type { Dict } from './en';
 const ar: Dict = {
   lang: 'ar', name: 'العربية',

@@ -1,4 +1,4 @@
-// French. Always "tu". Needs a check by a native speaker before the site goes public.
+// French. Always "tu". Editorial review done 7 Dec 2026 (by an AI editor). A human native speaker has not signed it off yet.
 import type { Dict } from './en';
 const fr: Dict = {
   lang: 'fr', name: 'Français',

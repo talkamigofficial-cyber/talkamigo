@@ -12,7 +12,7 @@ const T = {
   de: ['Echte Gespräche mit echten Menschen, in der Sprache, die du lernst.', 'Bald für iPhone und Android'],
   it: ['Conversazioni vere con persone vere, nella lingua che stai imparando.', 'Presto su iPhone e Android'],
   ja: ['学んでいる言語で、実在の人と本物の会話を。', 'iPhoneとAndroidで近日公開'],
-  ar: ['محادثات حقيقية مع أشخاص حقيقيين، باللغة التي تتعلمها.', 'قريبًا على iPhone و Android'],
+  ar: ['محادثات حقيقية مع أشخاص حقيقيين، باللغة التي تتعلمها.', 'قريبًا على iPhone وAndroid'],
 };
 const uri = (f, type) => `data:${type};base64,` + fs.readFileSync(path.join(root, f)).toString('base64');
 const html = (lang) => `<!doctype html><meta charset="utf-8"><style>

@@ -1,4 +1,4 @@
-// German. Always "du". Needs a check by a native speaker before the site goes public.
+// German. Always "du". Editorial review done 7 Dec 2026 (by an AI editor). A human native speaker has not signed it off yet.
 import type { Dict } from './en';
 const de: Dict = {
   lang: 'de', name: 'Deutsch',

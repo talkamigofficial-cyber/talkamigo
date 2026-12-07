@@ -1,42 +1,39 @@
-# Website translations: notes for the native-speaker check
+# Website text: editorial review and what is still open
 
-Written 5 Dec 2026. None of the translations (fr, es, pt, de, it, ja, ar) has been checked by a native speaker.
-Files: `website/src/i18n/<code>.ts` (pages) and `website/tools/screens/<code>.json` (example content on the phone pictures).
-Feature names follow the app's own words in `docs/handoff/translations.csv`. "TalkAmigo", "Speak. Connect. Belong.", Standard / Plus / Infinity and Flicks stay as they are.
+**7 Dec 2026:** every language of the site (en, fr, es, pt, de, it, ja, ar) was read line by line by an AI editor working as a
+professional native-level editor, against the English source and the app's own words (`docs/handoff/translations.csv`).
+Errors and clumsy phrasing were fixed in `website/src/i18n/<code>.ts`. A human native speaker has **not** signed any language off yet;
+the Languages page still says the translations are being checked. Change that line once a person has.
 
-Points the translators were unsure about:
+Files: `website/src/i18n/<code>.ts` (pages), `website/tools/screens/<code>.json` and `tools/capture-screens.cjs` (example chat on the phone pictures).
+Always kept as they are: "TalkAmigo", "Speak. Connect. Belong.", Standard / Plus / Infinity, Flick / Flicks.
 
-**German (de)**
-- Memberships = "Mitgliedschaften" (the app's Plans page says "Tarife").
-- Lessons = "Kurse" (app word); reads oddly for one session. Connect = "Verbinden".
-- Levels keep the app's "Anfänger" (masculine). "Partner" and "KI-Freunde" are generic masculine.
-- Room topic on the phone picture: "Kaffeeklatsch" (alternative "Kaffeerunde").
+## What the review changed (fix counts)
+| Language | Fixes | Most important |
+|---|---|---|
+| English | 13 | Proofreading only, no meaning changed ("waitlist" everywhere, tenses, one ungrammatical line). |
+| French | 48 + typography | Non-breaking spaces before ? ! : ; and typographic apostrophes; the company is always "nous"; menu "Abonnements" became "Offres" (the app's word; Infinity is not a subscription); no "·e" forms. |
+| Spanish | 48 | A grammar error on the Block tile; "cuando TalkAmigo abra" became "cuando esté disponible"; app words (Términos de uso, Copia de chats); meaning the first translation had dropped was restored. The chat example had a "mistake" that was correct Spanish: replaced by a real one ("es soleado" → "hace sol"). |
+| Portuguese | 26 + 1 | Footer "Legal" (reads as "cool" in Brazil) became "Informações legais"; "visto" (a visa) became "marca de verificação"; the grammar note in the chat example stated a false rule and was corrected. |
+| German | 34 | "Ihre Sprache" read as formal "your"; "Sprachräume" means language regions (now "Audioräume"); "Raumzeit" is the physics word spacetime (now "Täglich 3 Stunden in Räumen"); a missing word on the Block tile. |
+| Italian | 19 + typography | "Se qualcuno potrebbe" grammar; app words for Wave and private browsing; consent line now says email. |
+| Japanese | 34 | 1回払い (instalment) became 買い切り (one-time purchase); plan benefits aligned with the app; fewer あなた; clearer labels. |
+| Arabic | 59 | و never left standing alone before a Latin name; "Contact" no longer collides with the app's Connect (تواصل); several sentences that read as translated; error and email wording. |
 
-**Italian (it)**
-- "Flick" used for singular and plural, as in the app. "boost" kept as a noun.
-- Memberships = "Piani". FAQs = "Domande frequenti" (long for a menu item; "FAQ" is shorter).
-- "Provarci con persone che non l'hanno chiesto" (flirting) is colloquial.
+## Decisions for the founder
+- **City or country (all languages):** the site says "People only ever see your city or country, and only if you choose". In the app the country flag always shows; only the city is optional. Suggested: "People only ever see your country, and your city if you choose."
+- **"voice rooms" vs "Talk rooms":** the site explains the feature as "voice rooms" in three places; the app's name is Talk rooms.
+- **French:** "Offres" as the menu word (was "Abonnements"); teachers heading "Gagne de l'argent." (was "Sois payé·e."); "Professeurs" on the site vs "Profs" in the app.
+- **German:** "Mitgliedschaften" (site) vs "Tarife" (app); "Kurs" for a single lesson.
+- **Spanish:** one line uses Spain's "vosotros" forms; fine for Europe, would need rewriting for Latin America.
+- **Portuguese:** Brazilian wording throughout; "Recursos" is both Features (menu) and appeals.
+- **Arabic:** headings use neutral verbal nouns; the app uses masculine imperatives, which are punchier.
 
-**Portuguese (pt)**
-- Brazilian spelling with "você", because the app's Portuguese is Brazilian. A separate European Portuguese version would be new work.
-- Connect = "Conectar" (some app sentences say "no Connect"). The app calls the free plan "Padrão"; the site keeps "Standard".
-- Teacher tick = "visto" ("selo de verificação" may read better). Flirting = "paquerar" (Brazilian).
-- Rafael (from Lisbon) speaks without tu/você on the phone picture so it reads naturally in both variants.
-
-**Japanese (ja)**
-- Teachers = 先生 / 確認済みの先生 (the app mixes 先生 and 講師). Memberships = プラン. Waiting list = ウェイトリスト (事前登録 is more common but implies pre-registering for the app).
-- "Reports are private" = 報告は相手に知られません. Footer keeps "All rights reserved." in English.
-- "False friends" lesson title = まぎらわしい単語 (no common Japanese term).
-- Check how price and period read together on the Memberships page (for example "€9.99 / 月").
-
-**Arabic (ar)**
-- Mostly gender-neutral (verbal nouns, يمكنك); the generic masculine remains in a few places, including the tagline "باللغة التي تتعلمها" (the app's own wording).
-- Stage = المنصة. Live subtitles = ترجمة مباشرة (the app's term; literally "live translation").
-- Memberships = العضويات (the app says الخطط for Plans). Cookies = ملفات تعريف الارتباط.
-- Some headings were rewritten rather than translated: "Get paid." = بمقابل مادي. "Speak up" = لا للسكوت. "Find your people." = شركاء اللغة بانتظارك.
-- "False friends" = كلمات خادعة: worth a second look.
-- Layout: the page reads right to left; TalkAmigo, emails and prices stay left to right.
-
-**All languages**
-- French uses "tu"; German "du"; Italian and Spanish "tu/tú"; Portuguese "você".
-- The line on the Languages page says the translations are still being checked. Change it once they have been.
+## Wording problems found in the APP's own translations (not changed here; for the app)
+- German: "Raumzeit" (Room time) means spacetime; Lesson is Kurs / Stunde / Lektion; Teacher is Lehrkraft / Lehrer; one stray "Sprechraum".
+- French: tab "Discussions" but feature "Sauvegarde des chats".
+- Portuguese: "o TalkAmigo" and "a TalkAmigo" both used; free plan called "Padrão".
+- Japanese: 先生 / 講師, 認証済み / 確認済み, 報告 / 通報, 1回払い / 買い切り, 広告画面 / プロモ画面 are mixed; free plan shown as スタンダード.
+- Italian: "Potenziato" vs "In evidenza" for Boosted; "Insegnanti controllati" vs "verificati".
+- Arabic: "On stage" is على المسرح once and المنصة everywhere else; الملف alone for Profile reads as "a file".
+- Spanish: "Navegación privada" for browsing profiles privately sounds like a web-browser feature.

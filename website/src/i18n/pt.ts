@@ -1,4 +1,4 @@
-// Portuguese. Always "você", with the app's own spelling and feature names. Needs a check by a native speaker before the site goes public.
+// Portuguese. Always "você", with the app's own spelling and feature names. Editorial review done 7 Dec 2026 (by an AI editor). A human native speaker has not signed it off yet.
 import type { Dict } from './en';
 const pt: Dict = {
   lang: 'pt', name: 'Português',

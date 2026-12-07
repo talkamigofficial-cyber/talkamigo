@@ -1,4 +1,4 @@
-// Spanish (Spain, informal "tú"). Editorial review done 7 Dec 2026.
+// Spanish (Spain, informal "tú"). Editorial review done 7 Dec 2026 (by an AI editor). A human native speaker has not signed it off yet.
 import type { Dict } from './en';
 const es: Dict = {
   lang: 'es', name: 'Español',
