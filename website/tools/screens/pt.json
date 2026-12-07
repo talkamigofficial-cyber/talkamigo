@@ -2,7 +2,7 @@
   "msgs": [
     { "f": "them", "t": "Olá! Quais são os planos para domingo?", "tr": "" },
     { "f": "me", "t": "Vou ao parque com o meu cão e depois sou em casa." },
-    { "f": "fix", "wrong": "depois sou em casa", "right": "depois fico em casa", "note": "Com lugares, usa-se «ficar» ou «estar», e não «ser»." },
+    { "f": "fix", "wrong": "depois sou em casa", "right": "depois fico em casa", "note": "Para dizer onde alguém está, usa-se «estar» ou «ficar», e não «ser»." },
     { "f": "them", "t": "Esse português está ótimo!", "tr": "" }
   ],
   "room": { "title": "Café português: planos de fim de semana", "topic": "Conversa de café" },
