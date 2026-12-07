@@ -139,7 +139,7 @@ function unsubscribe() {
 /* ── questions search ── */
 function faqSearch() {
   const q = $<HTMLInputElement>('#q'); if (!q) return;
-  q.oninput = () => { const t = q.value.trim().toLowerCase(); let n = 0; $$('#faq details').forEach((d) => { const hit = !t || d.textContent!.toLowerCase().includes(t); d.hidden = !hit; if (hit) n++; }); const none = $('#nores'); if (none) none.hidden = n > 0; };
+  q.oninput = () => { const flat = (x: string) => x.toLowerCase().replace(/[  \s]+/g, ' ').replace(/’/g, "'"); const t = flat(q.value.trim()); let n = 0; $$('#faq details').forEach((d) => { const hit = !t || flat(d.textContent!).includes(t); d.hidden = !hit; if (hit) n++; }); const none = $('#nores'); if (none) none.hidden = n > 0; };
 }
 
 /* ── what the team published in the admin website ── */
