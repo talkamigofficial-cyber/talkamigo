@@ -10,8 +10,8 @@ Shape (values below are the Spanish ones, as a model; write natural text in your
 {
   "msgs": [
     { "f": "them", "t": "¡Hola! ¿Qué haces este domingo?", "tr": "" },
-    { "f": "me", "t": "Voy a ir al parque con mi perro y después cocino." },
-    { "f": "fix", "wrong": "y después cocino", "right": "y después voy a cocinar", "note": "Mantén el mismo tiempo que en «voy a ir»." },
+    { "f": "me", "t": "Voy a ir al parque con mi perro porque es soleado." },
+    { "f": "fix", "wrong": "porque es soleado", "right": "porque hace sol", "note": "Para el tiempo se usa «hacer»: hace sol, hace frío." },
     { "f": "them", "t": "¡Tu español está muy bien!", "tr": "" }
   ],
   "room": { "title": "Café español: planes de finde", "topic": "Charla de café" },
